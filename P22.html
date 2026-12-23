@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title></title>
+<link rel="stylesheet" href="bullish.css">
+<script defer src="ui.js"></script><script defer src="ethers.umd.min.js"></script><script defer src="i18n.js"></script><script defer src="config.js"></script><script defer src="engine.js"></script><script defer src="host.js"></script>
+</head>
+<body class="is-disconnected" data-page="P22">
+<div id="app" class="app-shell">
+  <div class="ambient ambient-top" aria-hidden="true"></div>
+  <header class="shell-header">
+    <button type="button" class="brand" data-action="open-page" data-target="P01">
+      <img src="assets/G-BULLISH-original-logo.png" alt="" width="50" height="50">
+      <span data-i18n="brand_name"></span>
+    </button>
+    <div class="header-controls">
+      <button type="button" class="header-pill lang-trigger" data-action="switch-lang" aria-haspopup="dialog" aria-controls="language-dialog">
+        <img src="assets/P23-globe.png" alt=""><span data-i18n="language_name"></span><i class="chevron" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="header-pill wallet-trigger only-disconnected" data-action="connect" data-transaction-control>
+        <img src="assets/P03-wallet.png" alt=""><span data-i18n="wallet_disconnected"></span>
+      </button>
+      <button type="button" class="header-pill wallet-trigger only-connected" data-action="copy-address">
+        <img src="assets/P03-wallet.png" alt=""><span class="wallet-address" data-bind="my-address" data-demo="0x12…9A7"></span><span class="sr-only" data-i18n="copy_wallet"></span>
+      </button>
+    </div>
+  </header>
+  <section class="status-area" aria-live="polite">
+    <div class="state-notice status-loading"><i class="spinner" aria-hidden="true"></i><span data-i18n="ui_loading"></span></div>
+    <div class="state-notice status-pending"><i class="spinner" aria-hidden="true"></i><span data-i18n="ui_pending"></span></div>
+    <div class="state-notice status-success"><span data-i18n="ui_success"></span></div>
+    <div class="state-notice status-error"><span data-i18n="ui_error"></span></div>
+    <div class="state-notice status-quote-fail"><span data-i18n="quote_fail"></span></div>
+  </section>
+  <div class="demo-notice"><span data-i18n="ui_demo"></span></div>
+  <main id="page-content" class="page-content">
+    <section class="rules7 more8"><div class="rules-hero-bg"></div><div class="rules-title"><button type="button" data-action="back" data-target="P01" data-i18n-aria="back"></button><h1 class="title-cream"><span data-i18n="rules_detail"></span></h1></div>
+<h2><span data-i18n="in_dapp_h"></span></h2><div class="art8 a22" style="aspect-ratio:430/250"><img src="art/P22-approved.png" style="margin-top:-52.32558139534884%" alt=""><b><span data-i18n="smart_contract"></span></b></div><div class="glass bx"><span data-i18n="in_dapp"></span></div><div class="glass bx"><div class="row8"><img src="assets/G-BULLISH-original-logo.png" alt=""><img src="assets/G-repeat.png" alt=""><span data-i18n="sell_channels"></span></div></div></section>
+  </main>
+  <nav class="bottom-nav" aria-label="" data-i18n-aria="nav_label">
+    <button type="button" data-action="open-page" data-target="P01" class="nav-item"><img src="assets/G-nav-home.png" alt=""><span data-i18n="nav_home"></span></button>
+    <button type="button" data-action="open-page" data-target="P04" class="nav-item nav-buy"><img src="assets/G-nav-buy.png" alt=""><span data-i18n="nav_buy"></span></button>
+    <button type="button" data-action="open-page" data-target="P06" class="nav-item"><img src="assets/G-nav-lp.png" alt=""><span data-i18n="nav_lp"></span></button>
+    <button type="button" data-action="open-page" data-target="P07" class="nav-item"><img src="assets/G-nav-team.png" alt=""><span data-i18n="nav_team"></span></button>
+    <button type="button" data-action="open-page" data-target="P08" class="nav-item"><img src="assets/G-nav-leader.png" alt=""><span data-i18n="nav_leader"></span></button>
+    <button type="button" data-action="open-page" data-target="P09" class="nav-item"><img src="assets/G-nav-rules.png" alt=""><span data-i18n="nav_rules"></span></button>
+  </nav>
+  <div class="ambient ambient-bottom" aria-hidden="true"></div>
+</div>
+<dialog class="language-dialog" id="language-dialog" aria-labelledby="language-heading">
+  <div class="dialog-header"><h2 id="language-heading"><span data-i18n="language_choose"></span></h2><button type="button" class="dialog-close" data-action="close-lang"><span data-i18n="close_label"></span></button></div>
+  <div class="lang-list">
+    <button type="button" data-action="switch-lang" data-lang="zh"><span data-i18n="lang_zh"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="tw"><span data-i18n="lang_tw"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="en"><span data-i18n="lang_en"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ms"><span data-i18n="lang_ms"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="hi"><span data-i18n="lang_hi"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="vi"><span data-i18n="lang_vi"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="th"><span data-i18n="lang_th"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ja"><span data-i18n="lang_ja"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ko"><span data-i18n="lang_ko"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="id"><span data-i18n="lang_id"></span></button>
+  </div>
+</dialog>
+</body>
+</html>

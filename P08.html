@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title></title>
+<link rel="stylesheet" href="bullish.css">
+<script defer src="ui.js"></script><script defer src="ethers.umd.min.js"></script><script defer src="i18n.js"></script><script defer src="config.js"></script><script defer src="engine.js"></script><script defer src="host.js"></script>
+</head>
+<body class="is-disconnected" data-page="P08">
+<div id="app" class="app-shell">
+  <div class="ambient ambient-top" aria-hidden="true"></div>
+  <header class="shell-header">
+    <button type="button" class="brand" data-action="open-page" data-target="P01">
+      <img src="assets/G-BULLISH-original-logo.png" alt="" width="50" height="50">
+      <span data-i18n="brand_name"></span>
+    </button>
+    <div class="header-controls">
+      <button type="button" class="header-pill lang-trigger" data-action="switch-lang" aria-haspopup="dialog" aria-controls="language-dialog">
+        <img src="assets/P23-globe.png" alt=""><span data-i18n="language_name"></span><i class="chevron" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="header-pill wallet-trigger only-disconnected" data-action="connect" data-transaction-control>
+        <img src="assets/P03-wallet.png" alt=""><span data-i18n="wallet_disconnected"></span>
+      </button>
+      <button type="button" class="header-pill wallet-trigger only-connected" data-action="copy-address">
+        <img src="assets/P03-wallet.png" alt=""><span class="wallet-address" data-bind="my-address" data-demo="0x12…9A7"></span><span class="sr-only" data-i18n="copy_wallet"></span>
+      </button>
+    </div>
+  </header>
+  <section class="status-area" aria-live="polite">
+    <div class="state-notice status-loading"><i class="spinner" aria-hidden="true"></i><span data-i18n="ui_loading"></span></div>
+    <div class="state-notice status-pending"><i class="spinner" aria-hidden="true"></i><span data-i18n="ui_pending"></span></div>
+    <div class="state-notice status-success"><span data-i18n="ui_success"></span></div>
+    <div class="state-notice status-error"><span data-i18n="ui_error"></span></div>
+    <div class="state-notice status-quote-fail"><span data-i18n="quote_fail"></span></div>
+  </section>
+  <div class="demo-notice"><span data-i18n="ui_demo"></span></div>
+  <main id="page-content" class="page-content">
+    <section class="mobile-page p08-page">
+<div class="leader-view applicant-view" data-leader-view="eligible"><img src="assets/P08-crown-hero.png" alt="" class="crown-hero"><div class="section-title"><h1 class="title-gold"><span data-i18n="become_leader"></span></h1></div><article class="glass module "><p class="center-note"><span data-i18n="ld_intro"></span></p></article><div class="stage-ladder" aria-label="" data-i18n-aria="ld_stairs"><div class="stair stair-top"><span data-i18n="stage_after"></span><span class="stage-rate" data-i18n="stage_rate_11_20"></span></div><div class="stair stair-mid"><span data-i18n="stage_two"></span><span class="stage-rate" data-i18n="stage_rate_10"></span></div><div class="stair stair-low"><span data-i18n="stage_one"></span><span class="stage-rate" data-i18n="stage_rate_5"></span></div><svg id="chart-leader-ladder" viewBox="0 0 100 24" role="presentation"><path d="M0 23H30V16H60V9H100" fill="none" stroke="#d9ae4b" stroke-width=".6"/></svg></div><button type="button" class="gold-button wide" data-action="apply-leader"  data-transaction-control data-requires-wallet data-disabled="true" disabled><span data-i18n="apply_submit"></span></button><p class="center-note"><span data-i18n="apply_direct"></span></p></div><div class="leader-view active-view" data-leader-view="active" hidden><div class="section-title"><img src="assets/P08-crown.png" alt="" class="title-icon"><h1 class="title-gold"><span data-i18n="leader_performance"></span></h1></div><article class="glass module leader-stage-card"><div class="stage-layout"><img src="assets/P08-crown-hero.png" alt="" class="stage-crown"><div><div class="ledger-row"><span data-i18n="commission_rate"></span><div class="value"><span class="numeric number " data-bind="leader-rate"></span><span class="small-unit" data-i18n="unit_pct"></span></div></div><div class="ledger-row"><span data-i18n="stage_current"></span><div class="value"><span class="numeric number " data-bind="leader-stage"></span></div></div><div class="ledger-row"><span data-i18n="performance_progress"></span><div class="value"><span class="numeric number " data-bind="leader-stage-volume"></span><span class="small-unit" data-i18n="unit_u"></span></div></div><div class="ledger-row"><span data-i18n="stage_target"></span><div class="value"><span class="numeric number " data-bind="leader-stage-target"></span><span class="small-unit" data-i18n="unit_u"></span></div></div><svg class="progress-svg" id="chart-stage-progress" data-progress-bind="leader-stage-progress" viewBox="0 0 100 8" preserveAspectRatio="none" role="presentation"><rect x=".5" y=".5" width="99" height="7" rx="3" fill="#15392e" stroke="#a18e50" stroke-width=".45"/><rect id="chart-stage-progress-fill" x=".5" y=".5" width="0" height="7" rx="3" fill="#eac257"/></svg><div class="progress-label"><span class="numeric number " data-bind="leader-stage-progress"></span><span class="small-unit" data-i18n="unit_pct"></span></div></div></div><div class="mini-steps"><svg id="chart-stage-rates" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path fill="#b78a30" stroke="#ffe395" stroke-width="1" d="M0 60V40H92V60ZM102 60V30H194V60ZM204 60V25H296V60ZM306 60V8H400V60Z"/></svg><span data-i18n="stage_rate_5"></span><span data-i18n="stage_rate_10"></span><span data-i18n="stage_rate_11"></span><span data-i18n="stage_rate_20"></span></div></article><article class="glass module "><div class="ledger-row"><span data-i18n="leader_reserved"></span><div class="value"><span class="numeric number " data-bind="leader-reserved"></span><span class="small-unit" data-i18n="unit_u"></span></div></div></article><article class="glass module "><div class="ledger-row"><span data-i18n="leader_will_get"></span><div class="value"><span class="numeric number " data-bind="leader-stage-estimate"></span><span class="small-unit" data-i18n="unit_u"></span></div></div></article><article class="glass module "><div class="ledger-row"><span data-i18n="leader_earned"></span><div class="value"><span class="numeric number " data-bind="leader-earned-total"></span><span class="small-unit" data-i18n="unit_u"></span></div></div></article><article class="glass module "><div class="ledger-row"><span data-i18n="leader_expiry"></span><div class="value"><span class="numeric number " data-bind="leader-days-left"></span><span class="small-unit" data-i18n="unit_days"></span></div></div></article><article class="glass module "><div class="ledger-row"><span data-i18n="performance_owner"></span><div class="value"><span class="numeric number " data-bind="leader-performance-owner"></span></div></div></article><article class="glass module "><div class="ledger-row"><span data-i18n="claimable_label"></span><div class="value"><span class="numeric number " data-bind="leader-claimable"></span><span class="small-unit" data-i18n="unit_usdt"></span></div></div></article><button type="button" class="gold-button wide" data-action="claim-leader"  data-transaction-control data-requires-wallet data-disabled="true" disabled><span data-i18n="claim_usdt"></span></button><button type="button" class="outline-button wide" data-action="history-page" data-target="H02" data-filter="leader"><span data-i18n="history_label"></span></button></div>
+</section>
+  </main>
+  <nav class="bottom-nav" aria-label="" data-i18n-aria="nav_label">
+    <button type="button" data-action="open-page" data-target="P01" class="nav-item"><img src="assets/G-nav-home.png" alt=""><span data-i18n="nav_home"></span></button>
+    <button type="button" data-action="open-page" data-target="P04" class="nav-item nav-buy"><img src="assets/G-nav-buy.png" alt=""><span data-i18n="nav_buy"></span></button>
+    <button type="button" data-action="open-page" data-target="P06" class="nav-item"><img src="assets/G-nav-lp.png" alt=""><span data-i18n="nav_lp"></span></button>
+    <button type="button" data-action="open-page" data-target="P07" class="nav-item"><img src="assets/G-nav-team.png" alt=""><span data-i18n="nav_team"></span></button>
+    <button type="button" data-action="open-page" data-target="P08" class="nav-item"><img src="assets/G-nav-leader.png" alt=""><span data-i18n="nav_leader"></span></button>
+    <button type="button" data-action="open-page" data-target="P09" class="nav-item"><img src="assets/G-nav-rules.png" alt=""><span data-i18n="nav_rules"></span></button>
+  </nav>
+  <div class="ambient ambient-bottom" aria-hidden="true"></div>
+</div>
+<dialog class="language-dialog" id="language-dialog" aria-labelledby="language-heading">
+  <div class="dialog-header"><h2 id="language-heading"><span data-i18n="language_choose"></span></h2><button type="button" class="dialog-close" data-action="close-lang"><span data-i18n="close_label"></span></button></div>
+  <div class="lang-list">
+    <button type="button" data-action="switch-lang" data-lang="zh"><span data-i18n="lang_zh"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="tw"><span data-i18n="lang_tw"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="en"><span data-i18n="lang_en"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ms"><span data-i18n="lang_ms"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="hi"><span data-i18n="lang_hi"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="vi"><span data-i18n="lang_vi"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="th"><span data-i18n="lang_th"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ja"><span data-i18n="lang_ja"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ko"><span data-i18n="lang_ko"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="id"><span data-i18n="lang_id"></span></button>
+  </div>
+</dialog>
+</body>
+</html>

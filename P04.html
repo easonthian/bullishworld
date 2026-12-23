@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title></title>
+<link rel="stylesheet" href="bullish.css">
+<script defer src="ui.js"></script><script defer src="ethers.umd.min.js"></script><script defer src="i18n.js"></script><script defer src="config.js"></script><script defer src="engine.js"></script><script defer src="host.js"></script>
+</head>
+<body class="is-disconnected" data-page="P04">
+<div id="app" class="app-shell">
+  <div class="ambient ambient-top" aria-hidden="true"></div>
+  <header class="shell-header">
+    <button type="button" class="brand" data-action="open-page" data-target="P01">
+      <img src="assets/G-BULLISH-original-logo.png" alt="" width="50" height="50">
+      <span data-i18n="brand_name"></span>
+    </button>
+    <div class="header-controls">
+      <button type="button" class="header-pill lang-trigger" data-action="switch-lang" aria-haspopup="dialog" aria-controls="language-dialog">
+        <img src="assets/P23-globe.png" alt=""><span data-i18n="language_name"></span><i class="chevron" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="header-pill wallet-trigger only-disconnected" data-action="connect" data-transaction-control>
+        <img src="assets/P03-wallet.png" alt=""><span data-i18n="wallet_disconnected"></span>
+      </button>
+      <button type="button" class="header-pill wallet-trigger only-connected" data-action="copy-address">
+        <img src="assets/P03-wallet.png" alt=""><span class="wallet-address" data-bind="my-address" data-demo="0x12…9A7"></span><span class="sr-only" data-i18n="copy_wallet"></span>
+      </button>
+    </div>
+  </header>
+  <section class="status-area" aria-live="polite">
+    <div class="state-notice status-loading"><i class="spinner" aria-hidden="true"></i><span data-i18n="ui_loading"></span></div>
+    <div class="state-notice status-pending"><i class="spinner" aria-hidden="true"></i><span data-i18n="ui_pending"></span></div>
+    <div class="state-notice status-success"><span data-i18n="ui_success"></span></div>
+    <div class="state-notice status-error"><span data-i18n="ui_error"></span></div>
+    <div class="state-notice status-quote-fail"><span data-i18n="quote_fail"></span></div>
+  </section>
+  <div class="demo-notice"><span data-i18n="ui_demo"></span></div>
+  <main id="page-content" class="page-content">
+    <section class="mobile-page p04-page">
+<div class="section-title"><img src="assets/P10-coin-stack.png" alt="" class="title-icon"><h1 class="title-gold"><span data-i18n="buy_bullish"></span></h1></div><article class="glass module "><h2 class="module-heading"><span data-i18n="amount_u"></span></h2><div class="input-row"><input type="text" name="buy-amount" data-input="buy-amount" data-action="edit-buy-amount" data-i18n-placeholder="enter_amount" data-i18n-aria="enter_amount" inputmode="numeric" autocomplete="off" ><div class="input-unit"><span data-i18n="unit_usdt"></span></div></div><div class="ledger-row"><span data-i18n="min_buy"></span><span data-i18n="balance_label"></span><span class="numeric number " data-bind="my-balance-usdt"></span><span class="small-unit" data-i18n="unit_usdt"></span></div></article><article class="glass module buy-allocation"><div class="split-layout">
+      <div class="allocation-chart">
+        <!-- The geometry represents the fixed 39/1/10/20/21/9 contract allocation, not live user data. -->
+        <svg id="chart-buy-allocation" viewBox="0 0 240 240" role="img" aria-labelledby="split-chart-desc">
+          <defs>
+            <linearGradient id="alloc-gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff3ae"/><stop offset=".42" stop-color="#ffcc49"/><stop offset=".8" stop-color="#b97a00"/><stop offset="1" stop-color="#f9d56c"/></linearGradient>
+            <linearGradient id="alloc-ivory" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff9d8"/><stop offset="1" stop-color="#bb9d55"/></linearGradient>
+            <linearGradient id="alloc-green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#56e5a2"/><stop offset=".52" stop-color="#168f58"/><stop offset="1" stop-color="#005c3a"/></linearGradient>
+            <linearGradient id="alloc-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#99efff"/><stop offset=".42" stop-color="#159eea"/><stop offset="1" stop-color="#12379b"/></linearGradient>
+            <linearGradient id="alloc-purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eabaff"/><stop offset=".5" stop-color="#9365dc"/><stop offset="1" stop-color="#512c91"/></linearGradient>
+            <linearGradient id="alloc-red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc2d5"/><stop offset=".5" stop-color="#ea5878"/><stop offset="1" stop-color="#92213a"/></linearGradient>
+            <radialGradient id="ring-bevel"><stop offset=".61" stop-color="#000" stop-opacity=".63"/><stop offset=".71" stop-color="#fff7bc" stop-opacity=".1"/><stop offset=".91" stop-color="#fff" stop-opacity="0"/><stop offset=".99" stop-color="#fff9d4" stop-opacity=".72"/><stop offset="1" stop-color="#f5c542" stop-opacity=".3"/></radialGradient>
+          </defs>
+          <circle cx="120" cy="124" r="107" fill="#281900" stroke="#bd8b22" stroke-width="2"/>
+          <path class="allocation-sector" data-allocation="39" d="M 120.0000 12.0000 A 108 108 0 0 1 188.8418 203.2154 L 156.9706 164.6898 A 58 58 0 0 0 120.0000 62.0000 Z" fill="url(#alloc-gold)" stroke="#f3d2a1" stroke-width=".8"/>
+          <path class="allocation-sector" data-allocation="1" d="M 188.8418 203.2154 A 108 108 0 0 1 183.4808 207.3738 L 154.0915 166.9230 A 58 58 0 0 0 156.9706 164.6898 Z" fill="url(#alloc-ivory)" stroke="#f3d2a1" stroke-width=".8"/>
+          <path class="allocation-sector" data-allocation="10" d="M 183.4808 207.3738 A 108 108 0 0 1 120.0000 228.0000 L 120.0000 178.0000 A 58 58 0 0 0 154.0915 166.9230 Z" fill="url(#alloc-green)" stroke="#f3d2a1" stroke-width=".8"/>
+          <path class="allocation-sector" data-allocation="20" d="M 120.0000 228.0000 A 108 108 0 0 1 17.2859 153.3738 L 64.8387 137.9230 A 58 58 0 0 0 120.0000 178.0000 Z" fill="url(#alloc-blue)" stroke="#f3d2a1" stroke-width=".8"/>
+          <path class="allocation-sector" data-allocation="21" d="M 17.2859 153.3738 A 108 108 0 0 1 62.1307 28.8126 L 88.9220 71.0290 A 58 58 0 0 0 64.8387 137.9230 Z" fill="url(#alloc-purple)" stroke="#f3d2a1" stroke-width=".8"/>
+          <path class="allocation-sector" data-allocation="9" d="M 62.1307 28.8126 A 108 108 0 0 1 120.0000 12.0000 L 120.0000 62.0000 A 58 58 0 0 0 88.9220 71.0290 Z" fill="url(#alloc-red)" stroke="#f3d2a1" stroke-width=".8"/>
+          <circle cx="120" cy="120" r="105" fill="url(#ring-bevel)" pointer-events="none"/>
+          <circle cx="120" cy="120" r="58" fill="#081c13" stroke="#f8cf68" stroke-width="1.2"/>
+        </svg>
+        <span class="sr-only" id="split-chart-desc" data-i18n="allocation_chart_label"></span>
+        <div class="alloc-center"><span class="numeric number alloc-total" data-bind="buy-amount-view"></span><span class="small-unit" data-i18n="unit_u"></span><span data-i18n="split_ratio"></span></div>
+        <span class="alloc-label pct39" data-i18n="split_39_pct"></span><span class="alloc-label pct1" data-i18n="split_1_pct"></span><span class="alloc-label pct10" data-i18n="split_10_pct"></span><span class="alloc-label pct20" data-i18n="split_20_pct"></span><span class="alloc-label pct21" data-i18n="split_21_pct"></span><span class="alloc-label pct9" data-i18n="split_9_pct"></span>
+      </div>
+      <div class="allocation-legend" role="list">
+        <div role="listitem" class="legend-row"><i class="swatch alloc-gold"></i><span data-i18n="lg1"></span><div class="legend-amount"><span class="numeric number " data-bind="buy-allocation-daily"></span><span class="small-unit" data-i18n="unit_u"></span></div></div>
+        <div role="listitem" class="legend-row"><i class="swatch alloc-ivory"></i><span data-i18n="lg2"></span><div class="legend-amount"><span class="numeric number " data-bind="buy-allocation-locked"></span><span class="small-unit" data-i18n="unit_u"></span></div></div>
+        <div role="listitem" class="legend-row"><i class="swatch alloc-green"></i><span data-i18n="lg3"></span><div class="legend-amount"><span class="numeric number " data-bind="buy-allocation-direct"></span><span class="small-unit" data-i18n="unit_u"></span></div></div>
+        <div role="listitem" class="legend-row"><i class="swatch alloc-blue"></i><span data-i18n="lg4"></span><div class="legend-amount"><span class="numeric number " data-bind="buy-allocation-active"></span><span class="small-unit" data-i18n="unit_u"></span></div></div>
+        <div role="listitem" class="legend-row"><i class="swatch alloc-purple"></i><span data-i18n="lg5"></span><div class="legend-amount"><span class="numeric number " data-bind="buy-allocation-leader"></span><span class="small-unit" data-i18n="unit_u"></span></div></div>
+        <div role="listitem" class="legend-row"><i class="swatch alloc-red"></i><span data-i18n="lg6"></span><div class="legend-amount"><span class="numeric number " data-bind="buy-allocation-promotion"></span><span class="small-unit" data-i18n="unit_u"></span></div></div>
+      </div>
+    </div>
+    </article><article class="glass module "><div class="ledger-row"><span data-i18n="rg_ref"></span><div class="value"><span class="numeric number " data-bind="my-referrer"></span></div></div></article><button type="button" class="gold-button wide" data-action="buy"  data-transaction-control data-requires-wallet data-disabled="true" disabled><span data-i18n="nav_buy"></span></button><button type="button" class="outline-button wide" data-action="approve"  data-transaction-control data-requires-wallet data-disabled="true" disabled><span data-i18n="approve_usdt"></span></button>
+</section>
+  </main>
+  <nav class="bottom-nav" aria-label="" data-i18n-aria="nav_label">
+    <button type="button" data-action="open-page" data-target="P01" class="nav-item"><img src="assets/G-nav-home.png" alt=""><span data-i18n="nav_home"></span></button>
+    <button type="button" data-action="open-page" data-target="P04" class="nav-item nav-buy"><img src="assets/G-nav-buy.png" alt=""><span data-i18n="nav_buy"></span></button>
+    <button type="button" data-action="open-page" data-target="P06" class="nav-item"><img src="assets/G-nav-lp.png" alt=""><span data-i18n="nav_lp"></span></button>
+    <button type="button" data-action="open-page" data-target="P07" class="nav-item"><img src="assets/G-nav-team.png" alt=""><span data-i18n="nav_team"></span></button>
+    <button type="button" data-action="open-page" data-target="P08" class="nav-item"><img src="assets/G-nav-leader.png" alt=""><span data-i18n="nav_leader"></span></button>
+    <button type="button" data-action="open-page" data-target="P09" class="nav-item"><img src="assets/G-nav-rules.png" alt=""><span data-i18n="nav_rules"></span></button>
+  </nav>
+  <div class="ambient ambient-bottom" aria-hidden="true"></div>
+</div>
+<dialog class="language-dialog" id="language-dialog" aria-labelledby="language-heading">
+  <div class="dialog-header"><h2 id="language-heading"><span data-i18n="language_choose"></span></h2><button type="button" class="dialog-close" data-action="close-lang"><span data-i18n="close_label"></span></button></div>
+  <div class="lang-list">
+    <button type="button" data-action="switch-lang" data-lang="zh"><span data-i18n="lang_zh"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="tw"><span data-i18n="lang_tw"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="en"><span data-i18n="lang_en"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ms"><span data-i18n="lang_ms"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="hi"><span data-i18n="lang_hi"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="vi"><span data-i18n="lang_vi"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="th"><span data-i18n="lang_th"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ja"><span data-i18n="lang_ja"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ko"><span data-i18n="lang_ko"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="id"><span data-i18n="lang_id"></span></button>
+  </div>
+</dialog>
+</body>
+</html>

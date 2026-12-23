@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title></title>
+<link rel="stylesheet" href="bullish.css">
+<script defer src="ui.js"></script><script defer src="ethers.umd.min.js"></script><script defer src="i18n.js"></script><script defer src="config.js"></script><script defer src="engine.js"></script><script defer src="host.js"></script>
+</head>
+<body class="is-disconnected" data-page="P06">
+<div id="app" class="app-shell">
+  <div class="ambient ambient-top" aria-hidden="true"></div>
+  <header class="shell-header">
+    <button type="button" class="brand" data-action="open-page" data-target="P01">
+      <img src="assets/G-BULLISH-original-logo.png" alt="" width="50" height="50">
+      <span data-i18n="brand_name"></span>
+    </button>
+    <div class="header-controls">
+      <button type="button" class="header-pill lang-trigger" data-action="switch-lang" aria-haspopup="dialog" aria-controls="language-dialog">
+        <img src="assets/P23-globe.png" alt=""><span data-i18n="language_name"></span><i class="chevron" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="header-pill wallet-trigger only-disconnected" data-action="connect" data-transaction-control>
+        <img src="assets/P03-wallet.png" alt=""><span data-i18n="wallet_disconnected"></span>
+      </button>
+      <button type="button" class="header-pill wallet-trigger only-connected" data-action="copy-address">
+        <img src="assets/P03-wallet.png" alt=""><span class="wallet-address" data-bind="my-address" data-demo="0x12…9A7"></span><span class="sr-only" data-i18n="copy_wallet"></span>
+      </button>
+    </div>
+  </header>
+  <section class="status-area" aria-live="polite">
+    <div class="state-notice status-loading"><i class="spinner" aria-hidden="true"></i><span data-i18n="ui_loading"></span></div>
+    <div class="state-notice status-pending"><i class="spinner" aria-hidden="true"></i><span data-i18n="ui_pending"></span></div>
+    <div class="state-notice status-success"><span data-i18n="ui_success"></span></div>
+    <div class="state-notice status-error"><span data-i18n="ui_error"></span></div>
+    <div class="state-notice status-quote-fail"><span data-i18n="quote_fail"></span></div>
+  </section>
+  <div class="demo-notice"><span data-i18n="ui_demo"></span></div>
+  <main id="page-content" class="page-content">
+    <section class="mobile-page p06-page">
+<div class="section-title"><h1 class="title-gold"><span data-i18n="lp_title"></span></h1></div><div class="art-hero lp-hero"><div class="pair-art"><img class="pair-base" src="assets/P06-token-pair.png" alt=""><img class="pair-bullish" src="assets/G-BULLISH-original-logo.png" alt=""><img class="pair-bnb" src="assets/P06-BNB-symbol.png" alt=""></div></div><article class="glass module "><h2 class="module-heading"><img src="assets/G-nav-lp.png" alt="" class=""><span data-i18n="lp_add"></span></h2><div class="segmented" role="group"><button type="button" class="segment is-selected" data-action="select-lp-add-unit" data-select-group="lp-add-unit" data-unit="USDT" aria-pressed="true"><span data-i18n="unit_usdt"></span></button><button type="button" class="segment" data-action="select-lp-add-unit" data-select-group="lp-add-unit" data-unit="BNB" aria-pressed="false"><span data-i18n="unit_bnb"></span></button></div><div class="ledger-row"><span data-i18n="enter_amount"></span><span data-i18n="balance_label"></span><span class="numeric number " data-bind="lp-add-balance"></span><span class="selected-add-usdt" data-i18n="unit_usdt"></span><span class="selected-add-bnb" data-i18n="unit_bnb"></span></div><div class="input-row"><input type="text" name="lp-add-amount" data-input="lp-add-amount" data-action="edit-lp-add-amount" data-i18n-placeholder="enter_amount" data-i18n-aria="enter_amount" inputmode="decimal" autocomplete="off" ></div><p class="center-note"><span data-i18n="lp_auto_pair"></span></p><button type="button" class="gold-button wide" data-action="add-lp"  data-transaction-control data-requires-wallet data-disabled="true" disabled><span data-i18n="add_lp_label"></span></button></article><article class="glass module "><h2 class="module-heading"><img src="assets/G-repeat.png" alt="" class=""><span data-i18n="lp_remove"></span></h2><div class="segmented" role="group"><button type="button" class="segment is-selected" data-action="select-lp-remove-unit" data-select-group="lp-remove-unit" data-unit="U" aria-pressed="true"><span data-i18n="lp_by_value"></span></button><button type="button" class="segment" data-action="select-lp-remove-unit" data-select-group="lp-remove-unit" data-unit="BNB" aria-pressed="false"><span data-i18n="lp_by_bnb"></span></button></div><div class="input-row"><input type="text" name="lp-remove-amount" data-input="lp-remove-amount" data-action="edit-lp-remove-amount" data-i18n-placeholder="enter_remove_amount" data-i18n-aria="enter_remove_amount" inputmode="decimal" autocomplete="off" ><span class="selected-remove-u" data-i18n="unit_u"></span><span class="selected-remove-bnb" data-i18n="unit_bnb"></span></div><div class="ledger-row"><span data-i18n="lp_estimated"></span><div class="value"><span class="numeric number " data-bind="lp-estimated-bnb"></span><span class="small-unit" data-i18n="unit_bnb"></span></div></div><button type="button" class="gold-button wide" data-action="remove-lp"  data-transaction-control data-requires-wallet data-disabled="true" disabled><span data-i18n="lp_remove"></span></button></article><article class="glass module "><h2 class="module-heading"><img src="assets/G-nav-lp.png" alt="" class=""><span data-i18n="my_lp"></span></h2><div class="asset-layout"><div class="asset-hero"><div class="pair-art"><img class="pair-base" src="assets/P06-token-pair.png" alt=""><img class="pair-bullish" src="assets/G-BULLISH-original-logo.png" alt=""><img class="pair-bnb" src="assets/P06-BNB-symbol.png" alt=""></div></div><div><div class="ledger-row"><span data-i18n="my_invest"></span><div class="value"><span class="numeric number " data-bind="lp-invested"></span><span class="small-unit" data-i18n="unit_u"></span></div></div><div class="ledger-row"><span data-i18n="current_value"></span><div class="value"><span class="numeric number " data-bind="lp-value"></span><span class="small-unit" data-i18n="unit_u"></span></div></div><div class="ledger-row"><span data-i18n="dv2h"></span><div class="value"><span class="numeric number " data-bind="lp-pending"></span><span class="small-unit" data-i18n="unit_bnb"></span></div></div><div class="ledger-row"><span data-i18n="already_claimed"></span><div class="value"><span class="numeric number " data-bind="lp-claimed"></span><span class="small-unit" data-i18n="unit_bnb"></span></div></div></div></div><button type="button" class="gold-button wide" data-action="claim-lp"  data-transaction-control data-requires-wallet data-disabled="true" disabled><span data-i18n="claim_label"></span></button></article>
+</section>
+  </main>
+  <nav class="bottom-nav" aria-label="" data-i18n-aria="nav_label">
+    <button type="button" data-action="open-page" data-target="P01" class="nav-item"><img src="assets/G-nav-home.png" alt=""><span data-i18n="nav_home"></span></button>
+    <button type="button" data-action="open-page" data-target="P04" class="nav-item nav-buy"><img src="assets/G-nav-buy.png" alt=""><span data-i18n="nav_buy"></span></button>
+    <button type="button" data-action="open-page" data-target="P06" class="nav-item"><img src="assets/G-nav-lp.png" alt=""><span data-i18n="nav_lp"></span></button>
+    <button type="button" data-action="open-page" data-target="P07" class="nav-item"><img src="assets/G-nav-team.png" alt=""><span data-i18n="nav_team"></span></button>
+    <button type="button" data-action="open-page" data-target="P08" class="nav-item"><img src="assets/G-nav-leader.png" alt=""><span data-i18n="nav_leader"></span></button>
+    <button type="button" data-action="open-page" data-target="P09" class="nav-item"><img src="assets/G-nav-rules.png" alt=""><span data-i18n="nav_rules"></span></button>
+  </nav>
+  <div class="ambient ambient-bottom" aria-hidden="true"></div>
+</div>
+<dialog class="language-dialog" id="language-dialog" aria-labelledby="language-heading">
+  <div class="dialog-header"><h2 id="language-heading"><span data-i18n="language_choose"></span></h2><button type="button" class="dialog-close" data-action="close-lang"><span data-i18n="close_label"></span></button></div>
+  <div class="lang-list">
+    <button type="button" data-action="switch-lang" data-lang="zh"><span data-i18n="lang_zh"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="tw"><span data-i18n="lang_tw"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="en"><span data-i18n="lang_en"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ms"><span data-i18n="lang_ms"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="hi"><span data-i18n="lang_hi"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="vi"><span data-i18n="lang_vi"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="th"><span data-i18n="lang_th"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ja"><span data-i18n="lang_ja"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="ko"><span data-i18n="lang_ko"></span></button>
+    <button type="button" data-action="switch-lang" data-lang="id"><span data-i18n="lang_id"></span></button>
+  </div>
+</dialog>
+</body>
+</html>
