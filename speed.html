@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>测速</title>
+<style>body{background:#0b1a14;color:#f3ba2f;font:16px/1.6 sans-serif;padding:16px}h2{margin:0 0 8px}.r{border-bottom:1px solid #3a3a2a;padding:8px 0}.ok{color:#7fe08a}.bad{color:#ff7b7b}small{color:#aaa}</style></head><body>
+<h2>BULLISH 测速</h2><div id="t">测试中…请等 30 秒，然后把整个画面截图发给我</div><div id="o"></div>
+<script>
+const N=[['publicnode','https://bsc-rpc.publicnode.com'],['binance','https://bsc-dataseed.binance.org'],['defibit','https://bsc-dataseed1.defibit.io']];
+const o=document.getElementById('o');
+function row(name,ms,ok,extra){const d=document.createElement('div');d.className='r';d.innerHTML=name+'：<b class="'+(ok?'ok':'bad')+'">'+(ok?ms+' 毫秒':'失败')+'</b> <small>'+(extra||'')+'</small>';o.appendChild(d);}
+async function rpc(u,m,p,to){const c=new AbortController();const tm=setTimeout(()=>c.abort(),to||20000);const t=performance.now();try{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p}),signal:c.signal});const j=await r.json();clearTimeout(tm);return {ms:Math.round(performance.now()-t),ok:!!j.result,err:j.error&&j.error.message};}catch(e){clearTimeout(tm);return {ms:Math.round(performance.now()-t),ok:false,err:String(e).slice(0,40)};}}
+(async()=>{
+ for(const [n,u] of N){
+  const a=await rpc(u,'eth_blockNumber',[]);row(n+' 问区块',a.ms,a.ok,a.err||'');
+  const b=await rpc(u,'eth_call',[{to:'0x55d398326f99059fF775485246999027B3197955',data:'0x18160ddd'},'latest']);row(n+' 读一个数据',b.ms,b.ok,b.err||'');
+  const t=[];for(let i=0;i<5;i++){const x=await rpc(u,'eth_blockNumber',[]);t.push(x.ms);}row(n+' 连问5次',Math.round(t.reduce((s,x)=>s+x,0)/5),true,'平均，每次：'+t.join(' / '));
+ }
+ try{const t=performance.now();const r=await fetch('https://api.geckoterminal.com/api/v2/networks/bsc/pools/0x9bbeF387ff26a207339c96163d576EDe79CbcE6F/ohlcv/hour?aggregate=1&limit=5');row('geckoterminal 图表',Math.round(performance.now()-t),r.ok,'HTTP '+r.status);}catch(e){row('geckoterminal 图表',0,false,String(e).slice(0,40));}
+ const t=performance.now();try{await fetch('./config.js?'+Date.now());row('bullish.site 本站文件',Math.round(performance.now()-t),true,'');}catch(e){row('bullish.site 本站文件',0,false,'');}
+ document.getElementById('t').textContent='测完了。请把这个画面截图发给我。';
+})();
+</script></body></html>
