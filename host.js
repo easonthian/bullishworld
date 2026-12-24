@@ -538,7 +538,7 @@ document.addEventListener('bullish:range-request', (e) => { const r = e.detail &
 // ------------------------------------------------------------------ 先显示上次的数字（缓存）+「更新中」提示
 const CACHE_SKIP = /^(buy-|node-order-cost|my-address|my-invite-link)/;
 const TEAM_KEYS = new Set(['direct-count', 'team-count', 'team-volume-total', 'team-bonus-total', 'members', 'direct-leader-count']);
-let cacheSaveT = 0, readyAt = 0;
+let cacheSaveT = 0, readyAt = 0, readySec = 0;
 function cacheKey() {
   let a = E.S.account;
   if (!a) { try { if (localStorage.getItem((window.APP_CONFIG && window.APP_CONFIG.id || 'bullish') + '_conn') === '1') a = localStorage.getItem('bw_last_acct'); } catch (e) {} }
@@ -570,8 +570,14 @@ function applyCache(v) {
     }
   } catch (e) {}
   if (S.ready && !readyAt) readyAt = Date.now();
-  showStale(!S.ready || (teamPending && Date.now() - readyAt < 30000));
-  if (S.ready && teamPending && Date.now() - readyAt < 30000) setTimeout(push, 31000 - (Date.now() - readyAt));
+  if (S.ready && !readySec) readySec = Math.round(performance.now() / 100) / 10;
+  showStale(!S.ready);
+}
+function showReady() {
+  if (!/[?&]t=1/.test(location.search)) return;
+  let r = document.getElementById('bw-ready');
+  if (!r) { r = document.createElement('div'); r.id = 'bw-ready'; r.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:9999;background:#0b3d2a;color:#7fe08a;border-radius:999px;padding:4px 12px;font-size:12px'; document.body.appendChild(r); }
+  r.textContent = '已加载完，用了 ' + (readySec || Math.round(performance.now() / 100) / 10) + ' 秒';
 }
 function showStale(on) {
   let b = document.getElementById('bw-stale');
@@ -582,7 +588,9 @@ function showStale(on) {
     document.body.appendChild(b);
   }
   const zh = ['zh', 'tw'].includes(E.S && E.S.lang);
-  b.textContent = zh ? '⏳ 更新中…先显示上次的数字' : '⏳ Loading… showing last saved numbers';
+  const sec = Math.round(performance.now() / 1000);
+  b.textContent = (zh ? '⏳ 更新中…先显示上次的数字' : '⏳ Loading… showing last saved numbers') + ' (' + sec + 's)';
+  if (!showStale.iv) showStale.iv = setInterval(() => { if (!E.S.ready) showStale(true); else { clearInterval(showStale.iv); showStale.iv = 0; showStale(false); showReady(); } }, 1000);
   b.style.display = 'block';
 }
 let pushT = 0, lastSig = '';
