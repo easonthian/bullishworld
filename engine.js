@@ -329,35 +329,48 @@ const ORDER_PCT = (CFG.id === 'bullish' || CFG.id === 'faith') ? 39n : PROMO ? 6
 async function loadPublic() {
   if (!configured) return;
   const d = S.d;
-  d.bnbPrice = await safe(R.guard.bnbPrice(), d.bnbPrice || 0n);
-  const rs = await safe(R.pair.getReserves(), null), t0 = await safe(R.pair.token0(), null);
+  const [bp, rs, t0, burned, pot] = await Promise.all([
+    safe(R.guard.bnbPrice(), d.bnbPrice || 0n), safe(R.pair.getReserves(), null), safe(R.pair.token0(), null),
+    safe(R.token.balanceOf('0x000000000000000000000000000000000000dEaD'), d.burned),
+    (PROMO && R.bonus) ? safe(R.bonus.currentPeriod(), null).then((cp) => (cp !== null ? safe(R.bonus.pot(cp), 0n) : undefined)) : Promise.resolve(undefined),
+  ]);
+  d.bnbPrice = bp; d.burned = burned;
   if (rs && t0) { const k0 = t0.toLowerCase() === A.token.toLowerCase(); d.rToken = k0 ? rs[0] : rs[1]; d.rBnb = k0 ? rs[1] : rs[0]; }
-  d.burned = await safe(R.token.balanceOf('0x000000000000000000000000000000000000dEaD'), d.burned);
-  if (PROMO && R.bonus) { const cp = await safe(R.bonus.currentPeriod(), null); if (cp !== null) d.potNow = await safe(R.bonus.pot(cp), 0n); }
+  if (pot !== undefined) d.potNow = pot;
 }
 async function loadUser() {
   if (!configured || !S.account) return;
   const d = S.d, u = S.account;
-  const [m, usdtBal, bnbBal, nodes, earned, pLP, pHold, pNode, wHold, units, orders, lpTotal, reinv, lockN] = await Promise.all([
+  // 领导（和其它读取同时进行）
+  const leaderP = R.leader ? (async () => {
+    const [li, cl, isL, who] = await Promise.all([safe(R.leader.leaders(u), null), safe(R.leader.claimable(u), 0n), safe(R.leader.isLeader(u), false), safe(R.leader.leaderOf(u), ZERO)]);
+    let size = 0n, rate = 0n;
+    if (li) { [size, rate] = await Promise.all([safe(R.leader.stageSize(li.stage), 0n), safe(R.leader.stageRateBps(li.stage), 0n)]); }
+    return { info: li, claimable: cl, isLeader: isL, owner: who, size, rate };
+  })() : Promise.resolve(null);
+  // 活跃奖金（只有 Orbit，同时进行）
+  const bonusP = PROMO ? (async () => {
+    const [month, nextSettle] = await Promise.all([safe(R.bonus.currentPeriod(), 0n), safe(R.bonus.nextToSettle(), 0n)]);
+    const mo = Number(month), ns = Number(nextSettle);
+    const ks = []; for (let k = ns - 1; k >= Math.max(0, ns - 6); k--) ks.push(k);
+    const [ps, refs] = await Promise.all([Promise.all(ks.map((k) => safe(R.bonus.pending(k, u), [0n, 0n]))), safe(R.bonus.refs(mo, u), 0n)]);
+    const months = []; ks.forEach((k, i) => { if (ps[i][1] > 0n) months.push({ month: k, shares: Number(ps[i][0]), amount: ps[i][1] }); });
+    return { month: mo, nextSettle: ns, months, refs: Number(refs) };
+  })() : Promise.resolve(null);
+  const [m, usdtBal, bnbBal, nodes, earned, pLP, pHold, pNode, wHold, units, orders, lpTotal, reinv, lockN, lpRec] = await Promise.all([
     safe(R.ledger.members(u), null), safe(R.usdt.balanceOf(u), 0n), safe(rp.getBalance(u), 0n),
     safe(R.dist.nodes(u), 0n), safe(R.dist.nodeEarnedUsdt(u), 0n),
     safe(R.dist.pendingOf(0, u), 0n), safe(R.dist.pendingOf(1, u), 0n), safe(R.dist.pendingOf(2, u), 0n),
     safe(R.dist.weight(1, u), 0n),
     safe(R.lpm.units(u), 0n), safe(R.factory.ordersOf(u), []), safe(R.pair.totalSupply(), 0n),
-    safe(R.entry.reinvest(u), 0n), safe(R.lock.count(u), 0n),
+    safe(R.entry.reinvest(u), 0n), safe(R.lock.count(u), 0n), safe(R.lpm.recU(u), 0n),
   ]);
-  d.lpRec = await safe(R.lpm.recU(u), 0n);
-  if (R.leader) {
-    const [li, cl, isL, who] = await Promise.all([safe(R.leader.leaders(u), null), safe(R.leader.claimable(u), 0n), safe(R.leader.isLeader(u), false), safe(R.leader.leaderOf(u), ZERO)]);
-    let size = 0n, rate = 0n;
-    if (li) { size = await safe(R.leader.stageSize(li.stage), 0n); rate = await safe(R.leader.stageRateBps(li.stage), 0n); }
-    d.ld = { info: li, claimable: cl, isLeader: isL, owner: who, size, rate };
-  }
+  d.lpRec = lpRec;
   d.m = m; d.usdtBal = usdtBal; d.bnbBal = bnbBal; d.nodes = nodes; d.nodeEarned = earned;
   d.pLP = pLP; d.pHold = pHold; d.pNode = pNode; d.units = units; d.lpTotal = lpTotal; d.reinv = reinv; d.wHold = wHold;
-  // 订单
   const today = todayNum();
-  d.orders = await Promise.all(orders.map(async (addr, i) => {
+  const nLock = Number(lockN);
+  const ordersP = Promise.all(orders.map(async (addr, i) => {
     const o = orderR(addr);
     const [days, start, perDay, tracked, closed, settled, round] = await Promise.all([
       safe(o.daysDone(), 0n), safe(o.startDay(), 0n), safe(o.perDay(), 0n), safe(o.tracked(), 0n),
@@ -366,21 +379,16 @@ async function loadUser() {
     const due = Math.min(365, today - Number(start) + 1);
     return { addr, n: i + 1, days: Number(days), start: Number(start), size: (perDay * 365n * 100n) / ORDER_PCT + 1825n * 0n, tracked, closed, settled, round: Number(round), boughtToday: Number(days) >= due };
   }));
-  // 锁币
-  const nLock = Number(lockN);
-  d.locks = await Promise.all(Array.from({ length: nLock }, (_, i) => safe(R.lock.itemOf(u, i), null).then((x) => (x ? { id: i, amount: x[0], unlockAt: Number(x[1]), sold: x[2] } : null))));
-  d.locks = d.locks.filter(Boolean);
-  // 活跃奖金（只有 Orbit）
+  const locksP = Promise.all(Array.from({ length: nLock }, (_, i) => safe(R.lock.itemOf(u, i), null).then((x) => (x ? { id: i, amount: x[0], unlockAt: Number(x[1]), sold: x[2] } : null))));
+  const [ld, ords, locks, bo] = await Promise.all([leaderP, ordersP, locksP, bonusP]);
+  if (ld) d.ld = ld;
+  d.orders = ords;
+  d.locks = locks.filter(Boolean);
   d.bonusMonths = []; d.bonusTotal = 0n; d.refsNow = 0; d.month = 0; d.nextSettle = 0;
-  if (PROMO) {
-    const [month, nextSettle] = await Promise.all([safe(R.bonus.currentPeriod(), 0n), safe(R.bonus.nextToSettle(), 0n)]);
-    d.month = Number(month); d.nextSettle = Number(nextSettle);
-    for (let k = d.nextSettle - 1; k >= Math.max(0, d.nextSettle - 6); k--) {
-      const p = await safe(R.bonus.pending(k, u), [0n, 0n]);
-      if (p[1] > 0n) d.bonusMonths.push({ month: k, shares: Number(p[0]), amount: p[1] });
-    }
-    d.bonusTotal = d.bonusMonths.reduce((a, x) => a + x.amount, 0n);
-    d.refsNow = Number(await safe(R.bonus.refs(d.month, u), 0n));
+  if (bo) {
+    d.month = bo.month; d.nextSettle = bo.nextSettle; d.bonusMonths = bo.months;
+    d.bonusTotal = bo.months.reduce((a, x) => a + x.amount, 0n);
+    d.refsNow = bo.refs;
   }
   d.sponsor = m && m.registered ? m.sponsor : ZERO;
 }
