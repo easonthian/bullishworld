@@ -67,7 +67,7 @@ async function loadRegs() {
   const getL = async (a, b, depth) => {
     try { return await R.ledger.queryFilter(R.ledger.filters.Registered(), a, b); }
     catch (e) {
-      if (b - a < 1500 || depth > 5) throw e;
+      if (b - a < 1500 || depth > 2) throw e;
       const m = Math.floor((a + b) / 2);
       return (await getL(a, m, depth + 1)).concat(await getL(m + 1, b, depth + 1));
     }
@@ -87,7 +87,7 @@ async function loadRegs() {
 async function loadTeamData() {
   if (TEAM.loading) return; TEAM.loading = true;
   try {
-    if (!(await loadRegs())) return;
+    if (!(await loadRegs())) { TEAM.retryAt = Date.now() + 60000; return; }
     const S = E.S, me = S.account, R = E.R(), safe = E.safe;
     if (!me) { push(); return; }
     const direct = TEAM.kids[me] || [];
@@ -672,7 +672,7 @@ function start() {
     routeAfterConnect();
     if (E.S.account !== seenAcct) { seenAcct = E.S.account; push(); }
     if (!E.S.hist && E.S.account) {}
-    if (E.S.account && !TEAM.regs && !TEAM.loading) loadTeamData();
+    if (E.S.account && !TEAM.regs && !TEAM.loading && Date.now() >= (TEAM.retryAt || 0)) loadTeamData();
     if (E.S.account && !TEAM.loaded && TEAM.regs) { TEAM.loaded = true; loadTeamData(); }
   }, 1500);
   // 团队页：数据准备好后刷新

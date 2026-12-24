@@ -27,8 +27,7 @@ window.APP_CONFIG = {
    "rpcs": [
     "https://bsc-rpc.publicnode.com",
     "https://bsc-dataseed.binance.org",
-    "https://bsc-dataseed1.defibit.io",
-    "https://bsc.drpc.org"
+    "https://bsc-dataseed1.defibit.io"
    ],
    "explorer": "https://bscscan.com",
    "currency": {
