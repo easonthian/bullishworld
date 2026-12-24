@@ -529,12 +529,12 @@ const KIND = (r) => {
   const [k, n] = r.k.split(':');
   if (k === 'ledger') return n === 'Invested' ? ['buy', 2, 'U'] : ['register', -1, ''];
   if (k === 'entryRef') return n === 'Bought' ? ['team', 5, 'U'] : ['reinvest', 1, 'U'];
-  if (k === 'lpm') return n === 'LiquidityAdded' ? ['lp', 1, 'LP'] : ['lp', 2, 'BNB'];
+  if (k === 'lpm') return n === 'LiquidityAdded' ? ['lp', 1, 'BNB'] : ['lp', 2, 'BNB'];
   if (k === 'nodes') return ['node', 2, 'U'];
   if (k === 'dist') return ['dividend', 2, r.a[0] === '2' ? 'BNB' : 'BNB'];
   if (k === 'bonus') return ['claim', 2, 'U'];
   if (k === 'lock') return n === 'Locked' ? ['lock', 2, 'BULL'] : ['sell', 3, 'BNB'];
-  if (k === 'order') return n === 'Bought' ? ['buy', 1, 'BULL'] : n === 'Sold' ? ['sell', 1, 'BNB'] : ['sell', 0, 'BULL'];
+  if (k === 'order') return n === 'Bought' ? ['buy', 2, 'BULL'] : n === 'Sold' ? ['sell', 1, 'BNB'] : ['sell', 0, 'BULL'];
   return ['claim', -1, ''];
 };
 function histRows() {

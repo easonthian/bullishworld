@@ -413,7 +413,7 @@ async function refresh() {
   if (S.account && S.ready && !S.histLoading) {
     const c = histCacheGet();
     if (!c) { if (!S.histTried) { S.histTried = true; loadHistory(); } }
-    else { if (!S.hist) await histShow(c); histApplyNew(); }
+    else { try { if (await histFileApply(c, S.account)) { try { localStorage.setItem(PFX + 'hist4_' + CHAIN_ID + '_' + A.ledger + '_' + S.account, JSON.stringify(c)); } catch (e) {} S.hist = null; } } catch (e) {} if (!S.hist) await histShow(c); histApplyNew(); }
   }
 }
 
@@ -1057,6 +1057,7 @@ async function loadHistory(force, older) {
       cache = { first: old ? Math.min(old.first, cutoff) : cutoff, last: cutoff - 1, rows: old ? old.rows : [], ordLast: null };
       if (old && old.older) cache.older = true;
     }
+    try { if (await histFileApply(cache, me)) { try { localStorage.setItem(key, JSON.stringify(cache)); } catch (e) {} await histShow(cache); render(); } } catch (e) {}
     const jobs = [];
     for (let f = cache.last + 1; f <= head; f += STEP) jobs.push([f, Math.min(head, f + STEP - 1)]);
     const doChunk = ([f, to]) => histChunk(f, to, me, orders);
@@ -1108,6 +1109,52 @@ async function histShow(cache) {
   await Promise.all(need.map(async (b) => { const bl = await safe(rp.getBlock(b), null); if (bl) tsMap[b] = bl.timestamp; }));
   try { localStorage.setItem(tsKey, JSON.stringify(tsMap)); } catch (e) {}
   S.hist = { rows: cache.rows, ts: tsMap };
+}
+
+// ---- 历史记录文件：同步程序把每个人的操作日志整理成 hist.json（免费节点不给翻旧日志）
+let HF = { d: null, t: 0, p: null };
+async function histFileGet() {
+  if (HF.d && Date.now() - HF.t < 300000) return HF.d;
+  if (HF.p) return HF.p;
+  HF.p = (async () => {
+    const cfg = (typeof window !== 'undefined' && window.APP_CONFIG) || {};
+    const urls = [cfg.histUrl || 'https://raw.githubusercontent.com/easonthian/bullishworld-data/main/hist.json', 'hist.json'];
+    let best = null;
+    for (const u of urls) {
+      try {
+        const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) continue;
+        const f = await r.json();
+        if (!f || f.v !== 1 || Number(f.chain) !== CHAIN_ID || !Array.isArray(f.ev) || !Array.isArray(f.keys)) continue;
+        if (String(f.ledger || '').toLowerCase() !== String(A.ledger).toLowerCase()) continue;
+        if (!best || f.ev.length > best.ev.length) best = f;
+      } catch (e) {}
+    }
+    if (best) { HF.d = best; HF.t = Date.now(); }
+    HF.p = null; return best;
+  })();
+  return HF.p;
+}
+// 返回 true 表示合并进了新记录
+async function histFileApply(cache, me) {
+  const f = await histFileGet(); if (!f) return false;
+  const kinds = { ledger: [HI.ledger, 1, 'ledger'], entry: [HI.entry, 1, 'entryRef'], lpm: [HI.lpm, 1, 'lpm'], nodes: [HI.nodes, 1, 'nodes'], dist: [HI.dist, 2, 'dist'], lock: [HI.lock, 1, 'lock'], bonus: [HI.bonus, 2, 'bonus'] };
+  const mine = pad(me).toLowerCase(), rows = [];
+  for (const e of f.ev) {
+    try {
+      const [b, i, tx, ai, topics, data] = e, key = f.keys[ai]; const kd = kinds[key[0]]; if (!kd) continue;
+      const iface = kd[0], tp = topics.map((x) => x.toLowerCase());
+      let ui = kd[1];
+      if (key[0] === 'entry' && tp[0] === HI.entry.getEvent('Bought').topicHash.toLowerCase()) ui = 2;
+      if (tp[ui] !== mine) continue;
+      if (key[0] === 'bonus' && !PROMO) continue;
+      const p = iface.parseLog({ topics, data }); if (!p) continue;
+      rows.push({ b, i, tx, tk: ethers.getAddress(key[1]), k: kd[2] + ':' + p.name, a: p.args.map((x) => (typeof x === 'bigint' ? x.toString() : String(x))) });
+    } catch (err) {}
+  }
+  if (!rows.length) return false;
+  const n0 = cache.rows.length; histMerge(cache, rows);
+  return cache.rows.length !== n0;
 }
 function histMerge(cache, rows) {
   const seen = new Set(); cache.rows = cache.rows.concat(rows).filter((r) => { const k = r.tx + ':' + r.i; if (seen.has(k)) return false; seen.add(k); return true; });
