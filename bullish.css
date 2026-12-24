@@ -507,12 +507,11 @@ body:not(.is-connected) [data-requires-wallet]{opacity:.5}
 .buy-switch{margin:4px 0 12px}
 .buy-switch .segment span{display:inline!important}
 
-/* 币安图标：黑底金符号，放大 */
-.rules7 .pair img[src$="bnb-gold-on-black.png"]{height:56px;width:56px;border-radius:50%;border:2px solid #eac75c;box-shadow:0 2px 6px #000}
-.rules7 .tokens7 img[src$="bnb-gold-on-black.png"]{left:50%!important;top:22%!important;width:50%!important;height:auto;aspect-ratio:1;border:3px solid #eac75c;border-radius:50%;box-shadow:0 2px 6px #000}
-.rules7 .pair img.logo-bull{height:56px;width:56px;border-radius:50%;object-fit:cover}
-.scan7 img[src$="bnb-gold-on-black.png"]{height:34px;width:34px;border-radius:50%;border:2px solid #eac75c;box-shadow:0 1px 4px #000}
-.rules7 .tokens7 img:first-child{visibility:hidden}
+/* 币安图标：黑底金符号（圆圈保持原大小，只是里面的符号放大了），加一圈细金边 */
+.rules7 .pair img[src$="bnb-gold-on-black.png"]{border-radius:50%;border:1.5px solid #eac75c;box-sizing:border-box;width:40px;height:40px;object-fit:contain}
+.rules7 .tokens7 img[src$="bnb-gold-on-black.png"]{border-radius:50%;border:2px solid #eac75c;box-sizing:border-box;aspect-ratio:1;height:auto}
+.rules7 .pair img.logo-bull{height:40px;width:40px;border-radius:50%;object-fit:cover}
+.scan7 img[src$="bnb-gold-on-black.png"]{border-radius:50%;border:1.5px solid #eac75c;box-sizing:border-box;width:27px}
 /* 首页复投卡：标题+余额一行，输入框整行，按钮整行，高度一致 */
 .p03-page .dash-reinvest{grid-template-columns:1fr auto;gap:10px 8px}
 .p03-page .dash-reinvest .inline-cta{justify-self:end}
@@ -521,3 +520,4 @@ body:not(.is-connected) [data-requires-wallet]{opacity:.5}
 .p03-page .dash-reinvest [data-lp-hint]{margin:0!important;min-height:0!important}
 .p03-page .dash-reinvest .input-row input{min-height:46px}
 .p03-page .dash-reinvest .gold-button{min-height:50px}
+.rules7 .tokens7 img:first-child{visibility:hidden}

@@ -546,7 +546,7 @@ const KIND = (r) => {
   if (k === 'dist') return ['dividend', 2, r.a[0] === '2' ? 'BNB' : 'BNB'];
   if (k === 'bonus') return ['claim', 2, 'U'];
   if (k === 'lock') return n === 'Locked' ? ['lock', 2, 'BULL'] : ['sell', 3, 'BNB'];
-  if (k === 'order') return n === 'Bought' ? ['buy', 2, 'BULL'] : n === 'Sold' ? ['sell', 1, 'BNB'] : ['sell', 0, 'BULL'];
+  if (k === 'order') return n === 'Bought' ? ['buy', 2, 'BULL'] : n === 'Sold' ? ['sell', 1, 'BNB'] : ['burn', 0, 'BULL'];
   return ['claim', -1, ''];
 };
 function histRows() {
@@ -558,7 +558,7 @@ function histRows() {
     let amount = '—';
     try { if (idx >= 0) amount = E.num(BigInt(r.a[idx]), unit === 'BNB' ? 5 : unit === 'BULL' ? 0 : 2) + ' ' + unit; } catch (e) {}
     const ts = (h.ts && h.ts[r.b]) || 0;
-    out.push({ id: r.tx + ':' + r.i, type, groups: type.indexOf('lp-') === 0 ? ['lp'] : undefined, amount, statusKey: 'ui_success', time: ts ? timeStr(ts) : '', timestamp: ts * 1000, hash: r.tx, text: E.histText(r) });
+    out.push({ id: r.tx + ':' + r.i, type, groups: type.indexOf('lp-') === 0 ? ['lp'] : type === 'burn' ? ['sell'] : undefined, amount, statusKey: 'ui_success', time: ts ? timeStr(ts) : '', timestamp: ts * 1000, hash: r.tx, text: E.histText(r) });
   });
   return out;
 }
