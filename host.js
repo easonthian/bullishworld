@@ -26,9 +26,11 @@ function syncLang() { try { const l = UI.getLanguage(); E.S.lang = OLD_LANGS.inc
 const XT = {
   zh: { hint_about_bnb: '约合 {x} BNB', hint_about_u: '约合 {x} U', rem_over: '最多只能撤出 {u} U（约 {b} BNB）', rem_none: '你现在没有可以撤出的 LP', rem_will_get: '约可收到 {b} BNB（约 {u} U）',
         lp_add_ok: '加入成功！约 {x} U 已加入 LP，可在下方「我的 LP」查看。', sell_dlg_title: '卖出订单 #{n}', sell_dlg_max: '这张订单现在约值 {u} U（{n} 币）', sell_dlg_ph: '输入想卖多少 U', sell_dlg_over: '最多只能卖 {u} U', sell_dlg_get: '预计收到约 {g} U（已扣卖出税）。其中 70% 到钱包，30% 进复投余额。', sell_dlg_go: '确认卖出', sell_dlg_cancel: '取消', ord_today_yes: '今天已买', ord_today_no: '今天还没买',
+        reinv_ph: '输入复投总额（至少 50 U，整数）', reinv_split: '用复投余额 {a} U，从钱包补 {b} U（第一次要先授权 USDT）', reinv_all_bal: '全部用复投余额，钱包不用动', reinv_need: '钱包 USDT 不够，还差 {x} U', reinv_min: '最少 50 U，要填整数',
         lp_rem_ok: '撤出成功！合约付给你 {a} BNB（约 {u} U）。钱包里会再少一点点，是这笔交易的手续费。' },
   en: { hint_about_bnb: '≈ {x} BNB', hint_about_u: '≈ {x} U', rem_over: 'You can remove at most {u} U (≈ {b} BNB)', rem_none: 'You have no LP to remove', rem_will_get: 'You will receive ≈ {b} BNB (≈ {u} U)',
         lp_add_ok: 'Added! About {x} U is now in LP. See "My LP" below.', sell_dlg_title: 'Sell order #{n}', sell_dlg_max: 'This order is worth about {u} U now ({n} tokens)', sell_dlg_ph: 'Enter how many U to sell', sell_dlg_over: 'You can sell at most {u} U', sell_dlg_get: 'You will receive about {g} U (after sell tax). 70% to your wallet, 30% to reinvest balance.', sell_dlg_go: 'Confirm sell', sell_dlg_cancel: 'Cancel', ord_today_yes: 'bought today', ord_today_no: 'not bought yet today',
+        reinv_ph: 'Enter total to reinvest (min 50 U, whole number)', reinv_split: 'Use {a} U from reinvest balance, top up {b} U from wallet (USDT approval needed the first time)', reinv_all_bal: 'All from reinvest balance, wallet untouched', reinv_need: 'Not enough USDT in wallet, short by {x} U', reinv_min: 'Minimum 50 U, whole number',
         lp_rem_ok: 'Removed! The contract paid you {a} BNB (≈ {u} U). Your wallet shows slightly less because of this transaction\'s gas fee.' },
 };
 try { Object.keys(XT).forEach((l) => { window.I18N[l] = Object.assign(window.I18N[l] || {}, XT[l]); }); } catch (e) {}
@@ -325,6 +327,23 @@ function setupBuyInput() {
   const inp = $('[data-input="buy-amount"]'); if (!inp) return;
   inp.addEventListener('input', () => { E.S.buyAmt = E.nn(inp.value); push(); clearTimeout(checkBuy.t); checkBuy.t = setTimeout(checkBuy, 250); });
 }
+// 复投（首页）：可以填总额，余额不够的部分从钱包补
+function reinvInput() { return $('[data-input="reinvest-amount"]'); }
+function refreshReinvest() {
+  const S = E.S, d = S.d || {}, inp = reinvInput(), E18 = E.E18;
+  const bal = d.reinv || 0n;
+  if (!inp) { UI.setActionEnabled('reinvest', bal >= 50n * E18); return; }
+  inp.placeholder = E.t('reinv_ph');
+  const raw = E.nn(inp.value || '');
+  if (!raw) { lpHint('reinv', inp, bal >= 50n * E18 ? E.t('reinv_all_bal') : E.t('reinv_min'), bal < 50n * E18 && false); UI.setActionEnabled('reinvest', bal >= 50n * E18); return; }
+  const n = /^\d+$/.test(raw) ? BigInt(raw) : 0n, amt = n * E18;
+  if (n < 50n) { lpHint('reinv', inp, E.t('reinv_min'), true); UI.setActionEnabled('reinvest', false); return; }
+  const fromBal = bal >= amt ? amt : bal, fromW = amt - fromBal;
+  if (fromW > (d.usdtBal || 0n)) { lpHint('reinv', inp, E.t('reinv_need', { x: E.num(fromW - (d.usdtBal || 0n), 2) }), true); UI.setActionEnabled('reinvest', false); return; }
+  lpHint('reinv', inp, fromW > 0n ? E.t('reinv_split', { a: E.num(fromBal, 2), b: E.num(fromW, 2) }) : E.t('reinv_all_bal'));
+  UI.setActionEnabled('reinvest', true);
+}
+function setupReinvestInput() { const inp = reinvInput(); if (inp) inp.addEventListener('input', refreshReinvest); }
 // 节点数量（P05）
 function setupNodeInput() {
   const inp = $('[data-input="node-quantity"]'); if (!inp) return;
@@ -535,7 +554,7 @@ function push() {
       UI.setActionEnabled('claim-bonus', (d.bonusMonths || []).length > 0);
       UI.setActionEnabled('claim-leader', !!(ld && ld.claimable > 0n));
       UI.setActionEnabled('apply-leader', true);
-      const reB = d.reinv || 0n; UI.setActionEnabled('reinvest', reB >= 50n * E.E18);
+      refreshReinvest();
       const nowS = E.nowChain();
       UI.setActionEnabled('lock-sell', (d.locks || []).some((x) => !x.sold && x.unlockAt <= nowS));
       UI.setActionEnabled('buy-node', BigInt(Math.max(1, parseInt(E.S.nodeQty) || 1)) * 100n * E.E18 <= (d.usdtBal || 0n) && !!(d.m && d.m.registered));
@@ -568,7 +587,7 @@ document.addEventListener('click', async (ev) => {
       return;
     }
     if (a === 'buy') { await E.doBuy(); const i = $('[data-input="buy-amount"]'); if (i && !E.S.buyAmt) i.value = ''; checkBuy(); return; }
-    if (a === 'reinvest') { const b = E.S.d.reinv || 0n; const whole = (b / E.E18) * E.E18; S.reAmt = E.fl3(whole); await E.doReinvest(); return; }
+    if (a === 'reinvest') { const ri = reinvInput(), raw = ri ? E.nn(ri.value || '') : ''; if (raw) S.reAmt = raw; else { const b = E.S.d.reinv || 0n; S.reAmt = E.fl3((b / E.E18) * E.E18); } await E.doReinvest(); if (ri) { ri.value = ''; refreshReinvest(); } return; }
     if (a === 'sell') { if (btn.dataset.order) { openSellDialog(btn.dataset.order); return; } S.sellPct = 100; S.sellUsdt = true; S.sellOnly = null; await E.doSell(); return; }
     if (a === 'sell-all') { S.sellPct = 100; S.sellUsdt = true; S.sellOnly = null; S.sellBps = 0; await E.doSell(); return; }
     if (a === 'lock-sell') { const it = (S.d.locks || []).find((x) => !x.sold && x.unlockAt <= E.nowChain()); if (it) await E.doLockSell(it.id); return; }
@@ -588,7 +607,7 @@ document.addEventListener('click', async (ev) => {
 function start() {
   E = window.__app;
   syncLang();
-  setupBuyInput(); setupNodeInput(); setupLpInputs();
+  setupBuyInput(); setupNodeInput(); setupLpInputs(); setupReinvestInput();
   if (PAGE === 'P02') setupRegistration();
   // ?ref=0x… 会被引擎存起来；这里不做别的
   loadMembersOnly();
