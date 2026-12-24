@@ -156,24 +156,10 @@ const pctMul = (x, f) => (x * BigInt(Math.floor(f * 10000))) / 10000n;
 let rp, R = {}, W = {};
 function initContracts() {
   const urls = NET.rpcs && NET.rpcs.length ? NET.rpcs : [NET.rpc];
-  // 同时问所有节点，谁先答对就用谁（某个节点慢/挂了也不拖累）
-  class RaceProvider extends ethers.JsonRpcProvider {
-    constructor(us) { super(us[0], CHAIN_ID, { staticNetwork: true, batchMaxCount: 10 }); this._us = us; }
-    async _send(payload) {
-      const one = async (u) => {
-        const req = new ethers.FetchRequest(u);
-        req.body = payload; req.setHeader('content-type', 'application/json');
-        req.setThrottleParams({ maxAttempts: 1 }); req.timeout = 20000;
-        const resp = await req.send(); resp.assertOk();
-        let j = resp.bodyJson; if (!Array.isArray(j)) j = [j];
-        if (j.some((x) => !x || x.error)) throw new Error('rpc error');
-        return j;
-      };
-      try { return await Promise.any(this._us.map(one)); }
-      catch (e) { return super._send(payload); } // 都失败：交给第一个节点按原样返回错误（保留合约 revert 信息）
-    }
-  }
-  rp = urls.length > 1 ? new RaceProvider(urls) : new ethers.JsonRpcProvider(urls[0], CHAIN_ID, { staticNetwork: true, batchMaxCount: 10 });
+  const mkp = (u) => new ethers.JsonRpcProvider(u, CHAIN_ID, { staticNetwork: true, batchMaxCount: 10 });
+  rp = urls.length > 1
+    ? new ethers.FallbackProvider(urls.map((u, i) => ({ provider: mkp(u), priority: i + 1, weight: 1, stallTimeout: 2000 })), CHAIN_ID, { quorum: 1 })
+    : mkp(urls[0]);
   const mk = (addr, abi, runner) => new ethers.Contract(addr, abi, runner);
   R = { usdt: mk(A.usdt, ERC20, rp), token: mk(A.token || ZERO, ERC20, rp), router: mk(A.router, ABI.router, rp) };
   if (configured) {
