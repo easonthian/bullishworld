@@ -1152,9 +1152,46 @@ async function histFileApply(cache, me) {
       rows.push({ b, i, tx, tk: ethers.getAddress(key[1]), k: kd[2] + ':' + p.name, a: p.args.map((x) => (typeof x === 'bigint' ? x.toString() : String(x))) });
     } catch (err) {}
   }
+  try { const orow = await ordFileRows(); if (orow.length) rows.push(...orow); } catch (e) {}
   if (!rows.length) return false;
   const n0 = cache.rows.length; histMerge(cache, rows);
   return cache.rows.length !== n0;
+}
+// 订单记录文件：机器人每天买币、卖出、出局销毁
+let OF = { d: null, t: 0, p: null };
+async function ordFileGet() {
+  if (OF.d && Date.now() - OF.t < 300000) return OF.d;
+  if (OF.p) return OF.p;
+  OF.p = (async () => {
+    const cfg = (typeof window !== 'undefined' && window.APP_CONFIG) || {};
+    const urls = [cfg.ordersUrl || 'https://raw.githubusercontent.com/easonthian/bullishworld-data/main/orders.json', 'orders.json'];
+    let best = null;
+    for (const u of urls) {
+      try {
+        const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) continue;
+        const f = await r.json();
+        if (!f || f.v !== 1 || Number(f.chain) !== CHAIN_ID || !Array.isArray(f.ev) || !Array.isArray(f.orders)) continue;
+        if (!A.factory || String(f.factory || '').toLowerCase() !== String(A.factory).toLowerCase()) continue;
+        if (!best || f.ev.length > best.ev.length) best = f;
+      } catch (e) {}
+    }
+    if (best) { OF.d = best; OF.t = Date.now(); }
+    OF.p = null; return best;
+  })();
+  return OF.p;
+}
+async function ordFileRows() {
+  const mine = new Set((S.d.orders || []).map((o) => lc(o.addr))); if (!mine.size) return [];
+  const f = await ordFileGet(); if (!f) return [];
+  const names = ['Bought', 'Sold', 'Settled'], out = [];
+  for (const e of f.orders ? f.ev : []) {
+    const ad = f.orders[e[3]]; if (!ad || !mine.has(lc(ad))) continue;
+    const nm = names[e[4]], w = e.slice(5).map((x) => String(x));
+    const a = nm === 'Bought' ? [w[0], w[1], w[2], w[3] === '1' || w[3] === 'true' ? 'true' : 'false'] : w;
+    out.push({ b: e[0], i: e[1], tx: e[2], tk: ethers.getAddress(ad), k: 'order:' + nm, a });
+  }
+  return out;
 }
 function histMerge(cache, rows) {
   const seen = new Set(); cache.rows = cache.rows.concat(rows).filter((r) => { const k = r.tx + ':' + r.i; if (seen.has(k)) return false; seen.add(k); return true; });
