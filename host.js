@@ -24,12 +24,12 @@ function syncLang() { try { const l = UI.getLanguage(); E.S.lang = OLD_LANGS.inc
 
 // ------------------------------------------------------------------ 新增文字（缺的语言自动用英文）
 const XT = {
-  zh: { exit_warn: '⚠️ 你的收入快到 2 倍上限了，只剩 {x} U。满了就会出局，订单里的币会被销毁。现在复投或加投入，可以避免出局。', exit_btn: '去复投',
+  zh: { exit_warn: '⚠️ 你的收入快到 2 倍上限了，只剩 {x} U。满了就会出局，订单里的币会被销毁。现在复投或加投入，可以避免出局。', exit_btn: '去复投', history_lp_add: '加入 LP', history_lp_rm: '撤出 LP',
         hint_about_bnb: '约合 {x} BNB', hint_about_u: '约合 {x} U', rem_over: '最多只能撤出 {u} U（约 {b} BNB）', rem_none: '你现在没有可以撤出的 LP', rem_will_get: '约可收到 {b} BNB（约 {u} U）',
         lp_add_ok: '加入成功！约 {x} U 已加入 LP，可在下方「我的 LP」查看。', sell_dlg_title: '卖出订单 #{n}', sell_dlg_max: '这张订单现在约值 {u} U（{n} 币）', sell_dlg_ph: '输入想卖多少 U', sell_dlg_over: '最多只能卖 {u} U', sell_dlg_get: '预计收到约 {g} U（已扣卖出税）。其中 70% 到钱包，30% 进复投余额。', sell_dlg_go: '确认卖出', sell_dlg_cancel: '取消', ord_today_yes: '今天已买', ord_today_no: '今天还没买',
         reinv_ph: '输入复投总额（至少 50 U）', reinv_split: '用复投余额 {a} U，从钱包补 {b} U（第一次要先授权 USDT）', reinv_all_bal: '全部用复投余额，钱包不用动', reinv_need: '钱包 USDT 不够，还差 {x} U', reinv_min: '最少 50 U',
         lp_rem_ok: '撤出成功！合约付给你 {a} BNB（约 {u} U）。钱包里会再少一点点，是这笔交易的手续费。' },
-  en: { exit_warn: '⚠️ You are close to the 2x income cap, only {x} U left. When it is full you exit and the tokens in your orders are burned. Reinvest or add more now to avoid exit.', exit_btn: 'Reinvest',
+  en: { exit_warn: '⚠️ You are close to the 2x income cap, only {x} U left. When it is full you exit and the tokens in your orders are burned. Reinvest or add more now to avoid exit.', exit_btn: 'Reinvest', history_lp_add: 'Add LP', history_lp_rm: 'Remove LP',
         hint_about_bnb: '≈ {x} BNB', hint_about_u: '≈ {x} U', rem_over: 'You can remove at most {u} U (≈ {b} BNB)', rem_none: 'You have no LP to remove', rem_will_get: 'You will receive ≈ {b} BNB (≈ {u} U)',
         lp_add_ok: 'Added! About {x} U is now in LP. See "My LP" below.', sell_dlg_title: 'Sell order #{n}', sell_dlg_max: 'This order is worth about {u} U now ({n} tokens)', sell_dlg_ph: 'Enter how many U to sell', sell_dlg_over: 'You can sell at most {u} U', sell_dlg_get: 'You will receive about {g} U (after sell tax). 70% to your wallet, 30% to reinvest balance.', sell_dlg_go: 'Confirm sell', sell_dlg_cancel: 'Cancel', ord_today_yes: 'bought today', ord_today_no: 'not bought yet today',
         reinv_ph: 'Enter total to reinvest (min 50 U)', reinv_split: 'Use {a} U from reinvest balance, top up {b} U from wallet (USDT approval needed the first time)', reinv_all_bal: 'All from reinvest balance, wallet untouched', reinv_need: 'Not enough USDT in wallet, short by {x} U', reinv_min: 'Minimum 50 U',
@@ -529,7 +529,7 @@ const KIND = (r) => {
   const [k, n] = r.k.split(':');
   if (k === 'ledger') return n === 'Invested' ? ['buy', 2, 'U'] : ['register', -1, ''];
   if (k === 'entryRef') return n === 'Bought' ? ['team', 5, 'U'] : ['reinvest', 1, 'U'];
-  if (k === 'lpm') return n === 'LiquidityAdded' ? ['lp', 1, 'BNB'] : ['lp', 2, 'BNB'];
+  if (k === 'lpm') return n === 'LiquidityAdded' ? ['lp-add', 1, 'BNB'] : ['lp-remove', 2, 'BNB'];
   if (k === 'nodes') return ['node', 2, 'U'];
   if (k === 'dist') return ['dividend', 2, r.a[0] === '2' ? 'BNB' : 'BNB'];
   if (k === 'bonus') return ['claim', 2, 'U'];
@@ -546,7 +546,7 @@ function histRows() {
     let amount = '—';
     try { if (idx >= 0) amount = E.num(BigInt(r.a[idx]), unit === 'BNB' ? 5 : unit === 'BULL' ? 0 : 2) + ' ' + unit; } catch (e) {}
     const ts = (h.ts && h.ts[r.b]) || 0;
-    out.push({ id: r.tx + ':' + r.i, type, amount, statusKey: 'ui_success', time: ts ? timeStr(ts) : '', timestamp: ts * 1000, hash: r.tx, text: E.histText(r) });
+    out.push({ id: r.tx + ':' + r.i, type, groups: type.indexOf('lp-') === 0 ? ['lp'] : undefined, amount, statusKey: 'ui_success', time: ts ? timeStr(ts) : '', timestamp: ts * 1000, hash: r.tx, text: E.histText(r) });
   });
   return out;
 }
