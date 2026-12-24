@@ -9,16 +9,29 @@ const PAGE = document.body.dataset.page || '';
 let E = null;           // engine（window.__app）
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const SHORT8 = (a) => (a && a.length > 20 ? a.slice(0, 8) + '…' + a.slice(-8) : a);
 const SHORT = (a) => (a ? a.slice(0, 6) + '…' + a.slice(-4) : '—');
 const WEEK_NEED = 50n * 10n ** 18n;
 
 // ------------------------------------------------------------------ 小工具
 const fmt = (w, dp) => (w == null ? null : E.num(w, dp));
+const fmtU = (w) => (w == null ? null : E.num(w, w > 0n && w < 10n ** 16n ? 6 : w < 10n ** 18n ? 4 : 2)); // 很小的金额多显示几位，避免显示成 0
 const unitsU = (w) => Number(E.ethers.formatUnits(w || 0n, 18));
 function dateStr(sec) { const d = new Date(sec * 1000); const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 function timeStr(sec) { const d = new Date(sec * 1000); const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 const OLD_LANGS = ['zh', 'tw', 'en', 'ms', 'hi', 'vi', 'th', 'ja', 'ko', 'id'];
 function syncLang() { try { const l = UI.getLanguage(); E.S.lang = OLD_LANGS.includes(l) ? l : 'en'; } catch (e) {} }
+
+// ------------------------------------------------------------------ 新增文字（缺的语言自动用英文）
+const XT = {
+  zh: { hint_about_bnb: '约合 {x} BNB', hint_about_u: '约合 {x} U', rem_over: '最多只能撤出 {u} U（约 {b} BNB）', rem_none: '你现在没有可以撤出的 LP', rem_will_get: '约可收到 {b} BNB（约 {u} U）',
+        lp_add_ok: '加入成功！约 {x} U 已加入 LP，可在下方「我的 LP」查看。', sell_dlg_title: '卖出订单 #{n}', sell_dlg_max: '这张订单现在约值 {u} U（{n} 币）', sell_dlg_ph: '输入想卖多少 U', sell_dlg_over: '最多只能卖 {u} U', sell_dlg_get: '预计收到约 {g} U（已扣卖出税）。其中 70% 到钱包，30% 进复投余额。', sell_dlg_go: '确认卖出', sell_dlg_cancel: '取消', ord_today_yes: '今天已买', ord_today_no: '今天还没买',
+        lp_rem_ok: '撤出成功！合约付给你 {a} BNB（约 {u} U）。钱包里会再少一点点，是这笔交易的手续费。' },
+  en: { hint_about_bnb: '≈ {x} BNB', hint_about_u: '≈ {x} U', rem_over: 'You can remove at most {u} U (≈ {b} BNB)', rem_none: 'You have no LP to remove', rem_will_get: 'You will receive ≈ {b} BNB (≈ {u} U)',
+        lp_add_ok: 'Added! About {x} U is now in LP. See "My LP" below.', sell_dlg_title: 'Sell order #{n}', sell_dlg_max: 'This order is worth about {u} U now ({n} tokens)', sell_dlg_ph: 'Enter how many U to sell', sell_dlg_over: 'You can sell at most {u} U', sell_dlg_get: 'You will receive about {g} U (after sell tax). 70% to your wallet, 30% to reinvest balance.', sell_dlg_go: 'Confirm sell', sell_dlg_cancel: 'Cancel', ord_today_yes: 'bought today', ord_today_no: 'not bought yet today',
+        lp_rem_ok: 'Removed! The contract paid you {a} BNB (≈ {u} U). Your wallet shows slightly less because of this transaction\'s gas fee.' },
+};
+try { Object.keys(XT).forEach((l) => { window.I18N[l] = Object.assign(window.I18N[l] || {}, XT[l]); }); } catch (e) {}
 
 // ------------------------------------------------------------------ 提示条
 let toastBox = null;
@@ -127,7 +140,7 @@ function compute() {
   const m = d.m;
   v['my-balance-usdt'] = d.usdtBal != null ? fmt(d.usdtBal, 2) : null;
   v['my-balance-bnb'] = d.bnbBal != null ? fmt(d.bnbBal, 4) : null;
-  v['my-referrer'] = d.sponsor && d.sponsor !== E.ZERO ? d.sponsor : (E.getRef() || null);
+  v['my-referrer'] = SHORT8(d.sponsor && d.sponsor !== E.ZERO ? d.sponsor : (E.getRef() || null));
   if (m) {
     const inv = m.invested, inc = m.income, cap = inv * 2n;
     v['my-invest'] = fmt(inv, 2); v['my-income'] = fmt(inc, 2);
@@ -138,9 +151,11 @@ function compute() {
   const orders = E.liveOrders();
   const tokOrders = orders.reduce((a, o) => a + o.tracked, 0n);
   v['my-token'] = fmt(tokOrders, 0);
+  v['my-token-u'] = d.tokU ? fmtU(d.tokU(tokOrders)) : null;
+  v['my-locked-token-u'] = d.tokU ? fmtU(d.tokU(E.lockedTotal(d))) : null;
   v['order-token'] = orders.length ? fmt(tokOrders, 0) : null;
-  v['order-value'] = orders.length && d.tokU ? fmt(d.tokU(tokOrders), 2) : null;
-  v['order-day'] = orders.length ? Math.max(...orders.map((o) => o.days)) + ' / 365' : null;
+  v['order-value'] = orders.length && d.tokU ? fmtU(d.tokU(tokOrders)) : null;
+  v['order-day'] = orders.length ? String(Math.max(...orders.map((o) => o.days))) : null;
   const lk = (d.locks || []).filter((x) => !x.sold);
   v['my-locked-token'] = fmt(E.lockedTotal(d), 0);
   v['lock-unlock-date'] = lk.length ? dateStr(Math.min(...lk.map((x) => x.unlockAt))) : null;
@@ -211,8 +226,8 @@ function renderLists() {
     ol.replaceChildren();
     E.liveOrders().forEach((o) => {
       const node = ot.content.firstElementChild.cloneNode(true);
-      const val = d.tokU ? E.num(d.tokU(o.tracked), 2) : null;
-      UI.hydrate(node, { 'order-id': '#' + o.n, 'order-day': o.days + ' / 365', 'order-token': E.num(o.tracked, 0), 'order-value': val });
+      const val = d.tokU ? fmtU(d.tokU(o.tracked)) : null;
+      UI.hydrate(node, { 'order-id': '#' + o.n, 'order-day': o.days + ' / 365 · ' + E.t(o.boughtToday ? 'ord_today_yes' : 'ord_today_no'), 'order-token': E.num(o.tracked, 0), 'order-value': val });
       const b = node.querySelector('[data-action="sell"]'); if (b) { b.dataset.order = o.addr; b.dataset.disabled = o.tracked > 0n ? 'false' : 'true'; }
       ol.appendChild(node);
     });
@@ -225,7 +240,7 @@ function renderLists() {
     dl.replaceChildren();
     TEAM.direct.forEach((x) => {
       const node = dt.content.firstElementChild.cloneNode(true);
-      UI.hydrate(node, { 'direct-address': x.u, 'direct-week-volume': E.num(x.week, 2), 'direct-status': x.week >= WEEK_NEED ? '✓' : '—' });
+      UI.hydrate(node, { 'direct-address': SHORT8(x.u), 'direct-week-volume': E.num(x.week, 2), 'direct-status': x.week >= WEEK_NEED ? '✓' : '—' });
       dl.appendChild(node);
     });
   }
@@ -234,10 +249,57 @@ function renderLists() {
     ll.replaceChildren();
     TEAM.leaders.forEach((x) => {
       const node = lt.content.firstElementChild.cloneNode(true);
-      UI.hydrate(node, { 'direct-leader-address': x.u, 'direct-leader-row-volume': E.num(x.info.progress, 2), 'direct-leader-row-reserved': E.num(x.info.reserved, 2), 'direct-leader-row-earned': E.num(x.info.earned, 2) });
+      UI.hydrate(node, { 'direct-leader-address': SHORT8(x.u), 'direct-leader-row-volume': E.num(x.info.progress, 2), 'direct-leader-row-reserved': E.num(x.info.reserved, 2), 'direct-leader-row-earned': E.num(x.info.earned, 2) });
       ll.appendChild(node);
     });
   }
+}
+
+// ------------------------------------------------------------------ 卖出订单（可填卖多少）
+function openSellDialog(addr) {
+  const S = E.S, d = S.d || {};
+  const o = E.liveOrders().find((x) => x.addr === addr);
+  if (!o || o.tracked <= 0n || !d.rToken || !d.tokU) return;
+  const maxU = unitsU(d.tokU(o.tracked));
+  const fxx = (v, dp) => v.toLocaleString('en-US', { maximumFractionDigits: dp });
+  const back = document.createElement('div'); back.className = 'sell-dlg-back';
+  back.innerHTML = '<div class="sell-dlg"><h3></h3><div class="sd-row sd-max"></div><input inputmode="decimal" autocomplete="off"><div class="sd-pcts"></div><div class="sd-get"></div><div class="sd-btns"><button type="button" class="sd-cancel"></button><button type="button" class="sd-go" disabled></button></div></div>';
+  const q = (c) => back.querySelector(c);
+  q('h3').textContent = E.t('sell_dlg_title', { n: o.n });
+  q('.sd-max').textContent = E.t('sell_dlg_max', { u: fxx(maxU, 4), n: E.num(o.tracked, 0) });
+  const inp = q('input'); inp.placeholder = E.t('sell_dlg_ph');
+  q('.sd-cancel').textContent = E.t('sell_dlg_cancel'); const go = q('.sd-go'); go.textContent = E.t('sell_dlg_go');
+  let bps = 0;
+  const get = q('.sd-get');
+  const calc = () => {
+    get.className = 'sd-get'; go.disabled = true; get.textContent = '';
+    if (bps <= 0) return;
+    const amt = (o.tracked * BigInt(bps)) / 10000n; if (amt <= 0n) return;
+    const est = E.sellOutWbnb(amt, 0n); if (est === null) return;
+    get.textContent = E.t('sell_dlg_get', { g: fxx(unitsU(d.bnbU(est)), 4) });
+    go.disabled = false;
+  };
+  const typed = () => {
+    const v = parseFloat(E.nn(inp.value)) || 0; bps = 0;
+    if (v > maxU * 1.0001) { get.className = 'sd-get sd-bad'; get.textContent = E.t('sell_dlg_over', { u: fxx(maxU, 4) }); go.disabled = true; return; }
+    if (v > 0) bps = v >= maxU * 0.9999 ? 10000 : Math.max(1, Math.round((v / maxU) * 10000));
+    calc();
+  };
+  inp.addEventListener('input', typed);
+  [25, 50, 75, 100].forEach((p) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = p + '%';
+    b.addEventListener('click', () => { bps = p * 100; inp.value = String(Number((maxU * p / 100).toPrecision(6))); calc(); });
+    q('.sd-pcts').appendChild(b);
+  });
+  const close = () => back.remove();
+  q('.sd-cancel').addEventListener('click', close);
+  back.addEventListener('click', (e) => { if (e.target === back) close(); });
+  go.addEventListener('click', async () => {
+    if (bps <= 0) return; const use = bps; close();
+    S.sellPct = 100; S.sellUsdt = true; S.sellOnly = addr; S.sellBps = use;
+    try { await E.doSell(); } finally { S.sellOnly = null; S.sellBps = 0; }
+  });
+  document.body.appendChild(back); inp.focus();
 }
 
 // ------------------------------------------------------------------ 买币页输入检查（P04）
@@ -270,11 +332,27 @@ function setupNodeInput() {
 }
 // LP（P06）
 let lpChecking = 0;
+function lpHint(id, inputEl, text, bad) {
+  if (!inputEl) return;
+  let h = $('[data-lp-hint="' + id + '"]');
+  if (!h) { h = document.createElement('div'); h.dataset.lpHint = id; const row = inputEl.closest('.input-row') || inputEl; row.after(h); }
+  h.style.cssText = 'font-size:13px;line-height:1.4;margin:6px 6px 2px;min-height:18px;color:' + (bad ? '#ff8a80' : '#e6c46a');
+  h.textContent = text || '';
+}
+const bnbPx = () => { const d = (E.S && E.S.d) || {}; return d.bnbPrice ? Number(E.ethers.formatUnits(d.bnbPrice, 18)) : 0; };
+const fx = (v, dp) => v.toLocaleString('en-US', { maximumFractionDigits: dp });
+function addHint() {
+  const a = $('[data-input="lp-add-amount"]'); if (!a) return;
+  const v = parseFloat(E.S.lpAmt) || 0, px = bnbPx();
+  if (v <= 0 || !px) return lpHint('add', a, '');
+  lpHint('add', a, E.S.lpUseUsdt ? E.t('hint_about_bnb', { x: fx(v / px, 6) }) : E.t('hint_about_u', { x: fx(v * px, 2) }));
+}
 async function checkLp(which) {
   const S = E.S, d = S.d || {}; const n = ++lpChecking;
   if (!S.account) return;
   if (which === 'add') {
     const a = parseFloat(S.lpAmt) || 0;
+    addHint();
     if (a <= 0) { UI.setActionEnabled('add-lp', false); return; }
     const wei = E.ethers.parseUnits(String(S.lpAmt), 18);
     const have = S.lpUseUsdt ? (d.usdtBal || 0n) : (d.bnbBal || 0n) - E.ethers.parseUnits('0.003', 18);
@@ -283,26 +361,35 @@ async function checkLp(which) {
     if (est === null || !d.rToken) { UI.setState('quote-fail'); lastQuoteFail = true; return; }
     if (lastQuoteFail) { UI.setState('idle'); lastQuoteFail = false; }
     UI.setActionEnabled('add-lp', wei <= have);
+    if (wei > have) { const h = $('[data-lp-hint="add"]'); lpHint('add', $('[data-input="lp-add-amount"]'), ((h && h.textContent) ? h.textContent + ' · ' : '') + E.t(S.lpUseUsdt ? 'no_balance' : 'no_balance_gas'), true); }
   } else {
     const a = parseFloat(S.lpRemInput) || 0;
     const totU = E.lpTotU();
     const u = remUnitIsBnb ? a * Number(E.ethers.formatUnits(d.bnbPrice || 0n, 18)) : a;
     S.lpRemU = u > 0 ? String(u) : '';
-    if (u <= 0 || totU <= 0 || u > totU + 1e-9) { UI.setBindings({ 'lp-estimated-bnb': null }); UI.setActionEnabled('remove-lp', false); return; }
+    const ri = $('[data-input="lp-remove-amount"]');
+    if (u <= 0) { UI.setBindings({ 'lp-estimated-bnb': null }); UI.setActionEnabled('remove-lp', false); lpHint('rem', ri, ''); return; }
+    if (totU <= 0) { UI.setBindings({ 'lp-estimated-bnb': null }); UI.setActionEnabled('remove-lp', false); lpHint('rem', ri, E.t('rem_none'), true); return; }
+    if (u > totU * 1.0001) {
+      UI.setBindings({ 'lp-estimated-bnb': null }); UI.setActionEnabled('remove-lp', false);
+      lpHint('rem', ri, E.t('rem_over', { u: fx(totU, 2), b: fx(Number(E.ethers.formatUnits(E.remOutBnb(10000), 18)), 6) }), true); return;
+    }
     const out = E.remOutBnb(E.remBps());
+    const outBnb = Number(E.ethers.formatUnits(out, 18));
     UI.setBindings({ 'lp-estimated-bnb': E.num(out, 5) });
     UI.setActionEnabled('remove-lp', true);
+    lpHint('rem', ri, E.t('rem_will_get', { b: fx(outBnb, 6), u: fx(outBnb * bnbPx(), 2) }));
   }
 }
 let remUnitIsBnb = false;
 function setupLpInputs() {
   const a = $('[data-input="lp-add-amount"]'), r = $('[data-input="lp-remove-amount"]');
-  if (a) a.addEventListener('input', () => { E.S.lpAmt = E.nn(a.value); clearTimeout(checkLp.ta); checkLp.ta = setTimeout(() => checkLp('add'), 300); });
+  if (a) a.addEventListener('input', () => { E.S.lpAmt = E.nn(a.value); addHint(); clearTimeout(checkLp.ta); checkLp.ta = setTimeout(() => checkLp('add'), 300); });
   if (r) r.addEventListener('input', () => { E.S.lpRemInput = E.nn(r.value); clearTimeout(checkLp.tr); checkLp.tr = setTimeout(() => checkLp('rem'), 300); });
   document.addEventListener('bullish:unit-change', (e) => {
     const { group, unit } = e.detail || {};
-    if (group === 'lp-add-unit') { E.S.lpUseUsdt = unit === 'USDT'; push(); if (a) { a.value = ''; E.S.lpAmt = ''; } }
-    if (group === 'lp-remove-unit') { remUnitIsBnb = unit === 'BNB'; if (r) { r.value = ''; E.S.lpRemInput = ''; E.S.lpRemU = ''; } }
+    if (group === 'lp-add-unit') { E.S.lpUseUsdt = unit === 'USDT'; push(); if (a) { a.value = ''; E.S.lpAmt = ''; lpHint('add', a, ''); } }
+    if (group === 'lp-remove-unit') { remUnitIsBnb = unit === 'BNB'; if (r) { r.value = ''; E.S.lpRemInput = ''; E.S.lpRemU = ''; lpHint('rem', r, ''); } }
   });
 }
 
@@ -482,8 +569,8 @@ document.addEventListener('click', async (ev) => {
     }
     if (a === 'buy') { await E.doBuy(); const i = $('[data-input="buy-amount"]'); if (i && !E.S.buyAmt) i.value = ''; checkBuy(); return; }
     if (a === 'reinvest') { const b = E.S.d.reinv || 0n; const whole = (b / E.E18) * E.E18; S.reAmt = E.fl3(whole); await E.doReinvest(); return; }
-    if (a === 'sell') { S.sellPct = 100; S.sellUsdt = true; S.sellOnly = btn.dataset.order || null; await E.doSell(); S.sellOnly = null; return; }
-    if (a === 'sell-all') { S.sellPct = 100; S.sellUsdt = true; S.sellOnly = null; await E.doSell(); return; }
+    if (a === 'sell') { if (btn.dataset.order) { openSellDialog(btn.dataset.order); return; } S.sellPct = 100; S.sellUsdt = true; S.sellOnly = null; await E.doSell(); return; }
+    if (a === 'sell-all') { S.sellPct = 100; S.sellUsdt = true; S.sellOnly = null; S.sellBps = 0; await E.doSell(); return; }
     if (a === 'lock-sell') { const it = (S.d.locks || []).find((x) => !x.sold && x.unlockAt <= E.nowChain()); if (it) await E.doLockSell(it.id); return; }
     if (a === 'buy-node') { S.nodeQty = Math.max(1, parseInt(S.nodeQty) || 1); await E.doNode(); return; }
     if (a === 'claim-all') { await E.doClaimAll(); return; }

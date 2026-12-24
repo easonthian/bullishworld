@@ -298,6 +298,7 @@ async function runTx(fn, label) {
     const r = await fn();
     clearToast(id); id = toast(t('tx_pending'), 'info', 0);
     const rc = await r.wait();
+    S.lastRc = rc;
     clearToast(id); toast(t('tx_ok'), 'ok');
     if (label) histAdd(label, r.hash);
     (S.histPend = S.histPend || []).push(rc.blockNumber);
@@ -388,7 +389,8 @@ function live() {
   const d = S.d; if (!d.rToken || !d.rBnb || !d.bnbPrice) return;
   const usd = (b) => (b * d.bnbPrice) / E18;
   d.bnbU = usd;
-  d.lpVal = d.lpTotal > 0n ? usd((2n * d.rBnb * (d.units || 0n)) / d.lpTotal) : 0n;
+  d.lpValNom = d.lpTotal > 0n ? usd((2n * d.rBnb * (d.units || 0n)) / d.lpTotal) : 0n;
+  d.lpVal = d.lpTotal > 0n && d.units > 0n ? usd(remOutBnb(10000)) : 0n;
   d.tokBnb = (e) => (e * d.rBnb) / d.rToken;
   d.tokU = (e) => usd((e * d.rBnb) / d.rToken);
 }
@@ -535,7 +537,7 @@ function ordersBlock(d) {
 function divCard(d) {
   const bm = d.bonusMonths || [], anyDiv = d.pLP > 0n || d.pHold > 0n || d.pNode > 0n || bm.length > 0;
   return `<div class="card"><div class="h3">${t('my_div')}</div>
-    ${divRow(t('lp_div'), d.pLP, 'BNB', d.units > 0n && d.lpVal < 200n * E18)}${divRow(t('hold_div'), d.pHold, 'BNB', false)}${divRow(t('node_div'), d.pNode, 'BNB', false)}
+    ${divRow(t('lp_div'), d.pLP, 'BNB', d.units > 0n && d.lpValNom < 200n * E18)}${divRow(t('hold_div'), d.pHold, 'BNB', false)}${divRow(t('node_div'), d.pNode, 'BNB', false)}
     ${PROMO ? `<div class="row"><span class="muted">${t('bonus_last')}</span><span class="teal">${num(d.bonusTotal || 0n)} U</span></div>` : ''}
     <button class="btn ${anyDiv ? 'gold' : 'dark'}" data-act="claimall" ${anyDiv ? '' : 'disabled'} style="margin-top:6px">${t('claim_all')}</button></div>`;
 }
@@ -664,8 +666,27 @@ const chgText = (v) => (v > 0.04 ? '▲ +' + v.toFixed(1) + '%' : v < -0.04 ? '�
 const chgCls = (v) => (v > 0.04 ? 'up' : v < -0.04 ? 'down' : '');
 
 // 价格历史：读池子的 Sync 事件（每次买卖都会有一条），本地缓存，每次只补新的
+// 第二个数据来源：GeckoTerminal（别人的网站，免费，记录了池子的历史价格）。读不到就算了，下面还有自己读链的办法
+async function loadGt() {
+  if (S.gtAt && Date.now() - S.gtAt < 120000) return;
+  S.gtAt = Date.now();
+  try {
+    const base = 'https://api.geckoterminal.com/api/v2/networks/bsc/pools/' + A.pair + '/ohlcv/';
+    const q = '&token=' + A.token + '&currency=usd';
+    const get = async (u) => {
+      const c = new AbortController(); const tm = setTimeout(() => c.abort(), 8000);
+      try { const r = await fetch(u, { signal: c.signal, headers: { accept: 'application/json' } }); if (!r.ok) return []; const j = await r.json(); return (j.data && j.data.attributes && j.data.attributes.ohlcv_list) || []; }
+      finally { clearTimeout(tm); }
+    };
+    const [m, h] = await Promise.all([get(base + 'minute?aggregate=15&limit=200' + q), get(base + 'hour?aggregate=1&limit=200' + q)]);
+    const conv = (l) => l.map((x) => [Number(x[0]), Number(x[4])]).filter((p) => p[0] > 0 && p[1] > 0).sort((a, b) => a[0] - b[0]);
+    S.gt = { m: conv(m), h: conv(h) };
+    render();
+  } catch (e) {}
+}
 async function loadPriceHist() {
   if (!configured || S.phLoading) return;
+  loadGt();
   S.phLoading = true;
   try {
     let c = { last: NET.startBlock - 1, pts: [] };
@@ -680,6 +701,9 @@ async function loadPriceHist() {
     const getL = async (a, b, depth) => {
       try { return await rp.getLogs({ address: A.pair, topics: [SYNC_T], fromBlock: a, toBlock: b }); }
       catch (e) {
+        // 免费节点不给读太旧的记录：这种情况跳过那一段，能读到多少画多少
+        const old = /archive|403|too old|pruned|missing trie|historical|personal token|not available/i.test(String((e && (e.message || e.shortMessage)) || '') + JSON.stringify((e && (e.info || e.error)) || ''));
+        if (old && (head - b > 12000 || b - a < 1500 || depth > 4)) return [];
         if (b - a < 1500 || depth > 4) throw e;
         const m = Math.floor((a + b) / 2);
         return (await getL(a, m, depth + 1)).concat(await getL(m + 1, b, depth + 1));
@@ -714,6 +738,15 @@ function priceSeries(range) {
   const c = S.ph || { pts: [], last: 0 };
   const head = S.phHead || c.last || 1;
   const secs = { '1d': 86400, '7d': 604800, '30d': 2592000, all: Infinity }[range] || Infinity;
+  if (S.gt && cur) { // 优先用 GeckoTerminal 的历史价格
+    const nowT = Math.floor(Date.now() / 1000), src = range === '1d' ? S.gt.m : S.gt.h;
+    const g = src.filter((p) => secs === Infinity || p[0] >= nowT - secs);
+    if (g.length >= 2) {
+      const pts = g.map((p) => [p[0], p[1]]); pts.push([nowT, cur]);
+      const f = pts[0][1];
+      return { pts, cur, chg: f > 0 ? ((cur - f) / f) * 100 : 0, empty: false };
+    }
+  }
   const from = secs === Infinity ? -1 : head - secs * (S.bps || 1.5);
   let pts = c.pts.filter((p) => p[0] >= from).map((p) => [p[0], p[1] * bnbP]);
   if (secs !== Infinity) { const before = c.pts.filter((p) => p[0] < from).pop(); if (before) pts.unshift([from, before[1] * bnbP]); }
@@ -834,7 +867,17 @@ function lpEstText() {
   return t('lp_worth', { x: flN(lpAmtU()).toLocaleString(LOCALES[S.lang] || 'en-US', { maximumFractionDigits: 3 }) });
 }
 function lpTotU() { return S.d && S.d.lpVal ? parseFloat(ethers.formatUnits(S.d.lpVal, 18)) : 0; }
-function remBps() { const v = parseFloat(S.lpRemU), tot = lpTotU(); if (v > 0 && tot > 0) return Math.min(10000, Math.max(1, Math.round((v / tot) * 10000))); return S.lpPct * 100; }
+function remOutU(bps) { const d = S.d; return d.bnbU ? parseFloat(ethers.formatUnits(d.bnbU(remOutBnb(bps)), 18)) : 0; }
+function remBps() {
+  const v = parseFloat(S.lpRemU), tot = lpTotU();
+  if (v > 0 && tot > 0) {
+    if (v >= tot * 0.9999) return 10000;
+    let lo = 1, hi = 10000; // 撤出得到的钱随份数增加，二分找到刚好够 v 的份数
+    while (lo < hi) { const m = (lo + hi) >> 1; if (remOutU(m) >= v) hi = m; else lo = m + 1; }
+    return lo;
+  }
+  return S.lpPct * 100;
+}
 function remWarn() { const v = parseFloat(S.lpRemU), tot = lpTotU(); return v > tot && tot > 0 ? t('rem_max', { x: flN(tot).toLocaleString(LOCALES[S.lang] || 'en-US', { maximumFractionDigits: 3 }) }) : ''; }
 // 撤出能拿回多少 BNB：先按比例取回币和 BNB，币再在剩下的池子里卖（收 10% 税）
 function remOutBnb(bps) {
@@ -1229,12 +1272,12 @@ async function doBuyToday() {
 async function doSell() {
   const tok = S.sellUsdt ? R.usdt : null;
   const b0 = S.sellUsdt ? await safe(tok.balanceOf(S.account), 0n) : await safe(rp.getBalance(S.account), 0n);
-  const list = liveOrders().filter((x) => x.tracked > 0n && (x.tracked * BigInt(S.sellPct)) / 100n > 0n && (!S.sellOnly || x.addr === S.sellOnly));
+  const list = liveOrders().filter((x) => x.tracked > 0n && (x.tracked * BigInt(S.sellBps || S.sellPct * 100)) / 10000n > 0n && (!S.sellOnly || x.addr === S.sellOnly));
   if (list.length > 1) {
     const addrs = [], amts = [], mins = [];
     let cum = 0n, prevEst = 0n;
     for (const o of list) {
-      const amt = (o.tracked * BigInt(S.sellPct)) / 100n;
+      const amt = (o.tracked * BigInt(S.sellBps || S.sellPct * 100)) / 10000n;
       const est = sellOutWbnb(amt, cum); cum += amt;
       if (est === null) return toast(t('quote_fail'), 'err');
       addrs.push(o.addr); amts.push(amt); mins.push(sellMin(est));
@@ -1244,14 +1287,14 @@ async function doSell() {
     await runTx(() => fw.sellMany(addrs, amts, mins, S.sellUsdt, dl()), 'Sell ' + list.length + ' orders');
   } else {
     for (const o of list) {
-      const amt = (o.tracked * BigInt(S.sellPct)) / 100n;
+      const amt = (o.tracked * BigInt(S.sellBps || S.sellPct * 100)) / 10000n;
       const est = sellOutWbnb(amt, 0n);
       if (est === null) return toast(t('quote_fail'), 'err');
       if (!(await runTx(() => orderW(o.addr).sell(amt, S.sellUsdt, sellMin(est), dl()), 'Sell #' + o.n + ' ' + num(amt, 0)))) break;
     }
   }
   const b1 = S.sellUsdt ? await safe(tok.balanceOf(S.account), 0n) : await safe(rp.getBalance(S.account), 0n);
-  if (b1 > b0) toast(t(S.sellUsdt ? 'got_u' : 'got_bnb', { a: num(b1 - b0, S.sellUsdt ? 2 : 5) }), 'ok', 9000);
+  if (b1 > b0) toast(t(S.sellUsdt ? 'got_u' : 'got_bnb', { a: num(b1 - b0, S.sellUsdt ? ((b1 - b0) < 10n ** 17n ? 5 : 2) : 5) }), 'ok', 9000);
   S.sellOpen = false; await refresh();
 }
 async function doLockSell(id) {
@@ -1306,16 +1349,23 @@ async function doLpAdd() {
   const ok = S.lpUseUsdt
     ? await runTx(() => W.lpm.add(amt, minUnits, dl()), 'LP add ' + num(amt) + ' USDT')
     : await runTx(() => W.lpm.add(0n, minUnits, dl(), { value: amt }), 'LP add ' + num(amt, 4) + ' BNB');
-  if (ok) { S.lpAmt = ''; await refresh(); }
+  if (ok) {
+    const pr = S.d.bnbPrice ? Number(ethers.formatUnits(S.d.bnbPrice, 18)) : 0;
+    const au = S.lpUseUsdt ? Number(ethers.formatUnits(amt, 18)) : Number(ethers.formatUnits(amt, 18)) * pr;
+    S.lpAmt = ''; await refresh();
+    toast(t('lp_add_ok', { x: au.toLocaleString(LOCALES[S.lang] || 'en-US', { maximumFractionDigits: 2 }) }), 'ok', 12000);
+  }
 }
 async function doLpRemove() {
   const d = S.d; const u = (d.units * BigInt(remBps())) / 10000n; if (u <= 0n) return;
   const est = remOutBnb(remBps());
   let min = pctMul(est, NET.removeAdj * (1 - S.slip / 100)); if (min < 1n) min = 1n;
-  const b0 = await safe(rp.getBalance(S.account), 0n);
+  const lpmIf = new ethers.Interface(['event LiquidityRemoved(address indexed member,uint256 units,uint256 bnbOut)']);
   if (await runTx(() => W.lpm.remove(u, min, dl()), 'LP remove ' + (remBps() / 100) + '%')) {
-    const b1 = await safe(rp.getBalance(S.account), 0n); if (b1 > b0) toast(t('got_bnb', { a: num(b1 - b0, 5) }), 'ok', 9000);
+    let out = null;
+    try { for (const l of (S.lastRc && S.lastRc.logs) || []) { if (l.address.toLowerCase() !== A.lpm.toLowerCase()) continue; try { const p = lpmIf.parseLog(l); if (p && p.name === 'LiquidityRemoved') out = p.args.bnbOut; } catch (e) {} } } catch (e) {}
     S.lpRemU = ''; await refresh();
+    if (out !== null) toast(t('lp_rem_ok', { a: num(out, 5), u: num(S.d.bnbU ? S.d.bnbU(out) : 0n, 2) }), 'ok', 12000);
   }
 }
 function maybeBonusModal() {

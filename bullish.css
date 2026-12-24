@@ -477,3 +477,30 @@ body:not(.is-connected) [data-requires-wallet]{opacity:.5}
 .more8 [hidden]{display:none}
 .more8 button:disabled{opacity:.5}
 @media(max-width:380px){.more8 .bx{padding:10px 6px}.chips8 button{flex-direction:column}.more8 .filters8{grid-template-columns:1fr 1fr}.filters8 input{grid-column:1/-1}}
+
+/* 修正：顶部标题行和底部导航固定，只有中间滚动；导航图标统一，当前页才显示金色圆圈 */
+.app-shell{overflow:clip;display:flex;flex-direction:column}
+.app-shell>.page-content{flex:1 0 auto}
+.shell-header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#04180f 0,#051d14 90%,#051d14f2 100%)}
+.bottom-nav{position:sticky;bottom:0;z-index:30}
+.nav-item img,.nav-buy img{height:32px;width:32px;padding:3px;box-sizing:border-box;border-radius:100%;object-fit:contain;background:none;border:1px solid transparent}
+.nav-item.is-active img,.nav-buy.is-active img{background:radial-gradient(#fbe296,#ae720a);border:1px solid #f9d77f;filter:drop-shadow(0 0 5px #eeb43b)}
+.node-entry .node-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.node-entry .node-row img{width:52px;height:52px;object-fit:contain}
+.node-entry .node-row strong{color:#ffdb87;font-size:17px}
+.sell-dlg-back{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.sell-dlg{width:100%;max-width:400px;border-radius:16px;border:1px solid #be9748;background:linear-gradient(180deg,#0b3a2a,#03140f);padding:18px 16px;color:#f4ecd8;box-shadow:0 10px 40px #000a}
+.sell-dlg h3{margin:0 0 8px;color:#ffdb87;font-size:19px}
+.sell-dlg .sd-row{font-size:14px;margin:6px 0;color:#d9d2bd}
+.sell-dlg input{width:100%;box-sizing:border-box;margin:8px 0;padding:12px;border-radius:10px;border:1px solid #9c813f;background:#02150f;color:#fff;font-size:18px}
+.sell-dlg .sd-pcts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
+.sell-dlg .sd-pcts button,.sell-dlg .sd-btns button{border:1px solid #9c813f;border-radius:999px;padding:10px 4px;color:#f7ecd5;background:transparent;font-size:15px}
+.sell-dlg .sd-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sell-dlg .sd-btns .sd-go{background:linear-gradient(155deg,#fff1b5,#f4c24b 35%,#b17a08 70%,#ffdf7a);color:#211607;font-weight:700}
+.sell-dlg .sd-btns .sd-go[disabled]{opacity:.45}
+.sell-dlg .sd-get{color:#e6c46a;min-height:40px;font-size:14px}
+.sell-dlg .sd-bad{color:#ff8a80}
+[data-bind="my-referrer"],[data-bind="direct-address"],[data-bind="direct-leader-address"]{font-size:14px;white-space:nowrap;word-break:normal;overflow-wrap:normal;letter-spacing:0}
+.ledger-row .value{min-width:0}
+.node-entry .outline-button span{display:inline!important;font-size:inherit}
+.node-entry .outline-button{display:flex;align-items:center;justify-content:center;min-height:50px}
