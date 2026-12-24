@@ -60,16 +60,26 @@ window.__team = null;
 const TEAM = { regs: null, kids: {}, loading: false, direct: [], total: 0, volume: null, leaders: [], weekVol: {} };
 // 网站上的名单文件 regs.json（团队机器人定时更新）：免费节点不给两小时以前的日志，所以名单从这里读
 async function fetchRegsFile() {
-  try {
-    const base = location.origin + location.pathname.replace(/[^/]*$/, '');
-    const r = await fetch(base + 'regs.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return null;
-    const f = await r.json();
-    const chain = parseInt(E.NET.chainIdHex, 16);
-    if (!f || f.v !== 1 || Number(f.chain) !== chain || String(f.ledger).toLowerCase() !== String(E.A.ledger).toLowerCase() || !Array.isArray(f.regs) || !Number.isFinite(f.last)) return null;
-    const ga = E.ethers.getAddress;
-    return { last: f.last, regs: f.regs.map((x) => [ga(x[0]), ga(x[1])]) };
-  } catch (e) { return null; }
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  const urls = [(window.APP_CONFIG && window.APP_CONFIG.regsUrl) || 'https://raw.githubusercontent.com/easonthian/bullishworld-data/main/regs.json', base + 'regs.json'];
+  const chain = parseInt(E.NET.chainIdHex, 16), ga = E.ethers.getAddress;
+  let best = null;
+  for (const u of urls) {
+    try {
+      const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) continue;
+      const f = await r.json();
+      if (!f || f.v !== 1 || Number(f.chain) !== chain || String(f.ledger).toLowerCase() !== String(E.A.ledger).toLowerCase() || !Array.isArray(f.regs) || !Number.isFinite(f.last)) continue;
+      const cur = { last: f.last, regs: f.regs.map((x) => [ga(x[0]), ga(x[1])]) };
+      if (!best) best = cur;
+      else { // 两个来源都读到：取并集，已扫到的区块取较大的
+        const seen = new Set(best.regs.map((x) => x[0].toLowerCase()));
+        cur.regs.forEach((x) => { if (!seen.has(x[0].toLowerCase())) { seen.add(x[0].toLowerCase()); best.regs.push(x); } });
+        best.last = Math.max(best.last, cur.last);
+      }
+    } catch (e) { /* 这个地址读不到，试下一个 */ }
+  }
+  return best;
 }
 async function loadRegs() {
   const { NET, R, rp } = { NET: E.NET, R: E.R(), rp: E.rp() };
