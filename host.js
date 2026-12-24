@@ -108,6 +108,7 @@ async function loadTeamData() {
     // 直推里的领导
     const ls = await Promise.all(direct.map((u) => safe(R.leader.leaders(u), null)));
     TEAM.leaders = direct.map((u, i) => ({ u, info: ls[i] })).filter((x) => x.info && x.info.active);
+    TEAM.done = true;
   } finally { TEAM.loading = false; }
   push();
 }
@@ -533,6 +534,57 @@ function pushChart() {
 document.addEventListener('bullish:range-request', (e) => { const r = e.detail && e.detail.range; range = r === '7d' ? '7d' : r === '24h' || r === '1d' ? '1d' : r === '1h' ? '1h' : r === '30d' ? '30d' : 'all'; pushChart(); });
 
 // ------------------------------------------------------------------ 推送到页面
+
+// ------------------------------------------------------------------ 先显示上次的数字（缓存）+「更新中」提示
+const CACHE_SKIP = /^(buy-|node-order-cost|my-address|my-invite-link)/;
+const TEAM_KEYS = new Set(['direct-count', 'team-count', 'team-volume-total', 'team-bonus-total', 'members', 'direct-leader-count']);
+let cacheSaveT = 0, readyAt = 0;
+function cacheKey() {
+  let a = E.S.account;
+  if (!a) { try { if (localStorage.getItem((window.APP_CONFIG && window.APP_CONFIG.id || 'bullish') + '_conn') === '1') a = localStorage.getItem('bw_last_acct'); } catch (e) {} }
+  return 'bw_cache1:' + (a ? a.toLowerCase() : 'pub');
+}
+function readCache() { try { return JSON.parse(localStorage.getItem(cacheKey()) || 'null'); } catch (e) { return null; } }
+function applyCache(v) {
+  const S = E.S;
+  const teamPending = !!S.account && !TEAM.done;
+  const stale = !S.ready || teamPending;
+  try {
+    const c = readCache();
+    if (stale && c) {
+      Object.keys(c).forEach((k) => {
+        if (CACHE_SKIP.test(k)) return;
+        if (!S.ready || (teamPending && TEAM_KEYS.has(k))) v[k] = c[k];
+      });
+    }
+    if (S.ready && Date.now() - cacheSaveT > 3000) {
+      const o = c || {};
+      Object.keys(v).forEach((k) => {
+        if (CACHE_SKIP.test(k) || v[k] == null || !['string', 'number'].includes(typeof v[k])) return;
+        if (TEAM_KEYS.has(k) && teamPending) return;
+        o[k] = v[k];
+      });
+      cacheSaveT = Date.now();
+      if (S.account) localStorage.setItem('bw_last_acct', S.account);
+      localStorage.setItem(cacheKey(), JSON.stringify(o));
+    }
+  } catch (e) {}
+  if (S.ready && !readyAt) readyAt = Date.now();
+  showStale(!S.ready || (teamPending && Date.now() - readyAt < 30000));
+  if (S.ready && teamPending && Date.now() - readyAt < 30000) setTimeout(push, 31000 - (Date.now() - readyAt));
+}
+function showStale(on) {
+  let b = document.getElementById('bw-stale');
+  if (!on) { if (b) b.style.display = 'none'; return; }
+  if (!b) {
+    b = document.createElement('div'); b.id = 'bw-stale';
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:9999;background:rgba(20,17,10,.92);color:#F3BA2F;border:1px solid #F3BA2F;border-radius:999px;padding:6px 14px;font-size:12px;line-height:1.3;pointer-events:none;max-width:92vw;text-align:center';
+    document.body.appendChild(b);
+  }
+  const zh = ['zh', 'tw'].includes(E.S && E.S.lang);
+  b.textContent = zh ? '⏳ 更新中…先显示上次的数字' : '⏳ Loading… showing last saved numbers';
+  b.style.display = 'block';
+}
 let pushT = 0, lastSig = '';
 function push() {
   if (!E) return;
@@ -541,7 +593,7 @@ function push() {
     const S = E.S;
     syncLang();
     UI.setWalletConnected(!!S.account);
-    const v = compute();
+    const v = compute(); applyCache(v);
     UI.setBindings(v);
     renderLists();
     pushChart(); pushContracts(); pushHistory();
@@ -613,9 +665,12 @@ function start() {
   loadMembersOnly();
   if ($('#chart-price')) { try { E.loadPriceHist(); } catch (e) {} }
   push();
+  let seenAcct = null;
   const iv = setInterval(() => {
+    if (E.S.account !== seenAcct && !E.S.ready) { seenAcct = E.S.account; push(); }
     if (!E.S.ready) return;
     routeAfterConnect();
+    if (E.S.account !== seenAcct) { seenAcct = E.S.account; push(); }
     if (!E.S.hist && E.S.account) {}
     if (E.S.account && !TEAM.regs && !TEAM.loading) loadTeamData();
     if (E.S.account && !TEAM.loaded && TEAM.regs) { TEAM.loaded = true; loadTeamData(); }
