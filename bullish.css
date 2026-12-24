@@ -504,3 +504,5 @@ body:not(.is-connected) [data-requires-wallet]{opacity:.5}
 .ledger-row .value{min-width:0}
 .node-entry .outline-button span{display:inline!important;font-size:inherit}
 .node-entry .outline-button{display:flex;align-items:center;justify-content:center;min-height:50px}
+.buy-switch{margin:4px 0 12px}
+.buy-switch .segment span{display:inline!important}
