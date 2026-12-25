@@ -188,6 +188,7 @@ function compute() {
   try { const ps = E.priceSeries('1d'); v['price-change'] = price ? (ps.chg >= 0 ? '+' : '') + ps.chg.toFixed(2) + '%' : null; } catch (e) {}
   v['pool-bnb'] = d.rBnb != null ? fmt(d.rBnb, 4) : null;
   v['burned'] = d.burned != null ? fmt(d.burned, 0) : null;
+  v['burned-yesterday'] = d.burnYest != null ? fmt(d.burnYest, 0) : null;
   v['members'] = TEAM.regs ? String(TEAM.regs.length) : null;
   v['week-pot'] = d.potNow != null ? fmt(d.potNow, 2) : null;
   if (!has) return v;
@@ -557,9 +558,9 @@ function histRows() {
     const [type, idx, unit] = KIND(r);
     let amount = '—';
     try { if (idx >= 0) amount = E.num(BigInt(r.a[idx]), unit === 'BNB' ? 5 : unit === 'BULL' ? 0 : 2) + ' ' + unit; } catch (e) {}
-    if (amount !== '—') { if (type === 'lp-add') amount = '+ ' + amount; else if (type === 'lp-remove' || type === 'burn') amount = '− ' + amount; }
+    if (amount !== '—') { if (type === 'lp-add') amount = '+ ' + amount; else if (type === 'lp-remove' || type === 'burn') amount = '− ' + amount; else if (type === 'reinvest') amount = (r.k === 'entryRef:ReinvestAdded' ? '+ ' : '− ') + amount; }
     const ts = (h.ts && h.ts[r.b]) || 0;
-    out.push({ id: r.tx + ':' + r.i, type, groups: type.indexOf('lp-') === 0 ? ['lp'] : type === 'burn' ? ['sell'] : undefined, amount, statusKey: 'ui_success', time: ts ? timeStr(ts) : '', timestamp: ts * 1000, hash: r.tx, text: E.histText(r) });
+    out.push({ id: r.tx + ':' + r.i, type, groups: type.indexOf('lp-') === 0 ? ['lp'] : type === 'burn' ? (r.k === 'order:Bought' ? ['buy', 'sell'] : ['sell']) : undefined, amount, statusKey: 'ui_success', time: ts ? timeStr(ts) : '', timestamp: ts * 1000, hash: r.tx, text: E.histText(r) });
   });
   return out;
 }

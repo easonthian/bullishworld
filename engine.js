@@ -326,15 +326,34 @@ async function ensureAllowance(token, spender, need) {
 const fl3 = (w) => { const x = ethers.formatUnits(w, 18); const [i, f = ''] = x.split('.'); const r = (i + '.' + f.slice(0, 3).padEnd(3, '0')).replace(/0+$/, '').replace(/\.$/, ''); return r === '' ? '0' : r; };
 const todayNum = () => Math.floor(Date.now() / 1000 / 86400);
 const ORDER_PCT = (CFG.id === 'bullish' || CFG.id === 'faith') ? 39n : PROMO ? 69n : 99n; // 每笔买入里排队每日买币的比例
+// ---- 昨日销毁：同步程序把全网每天的销毁量（按马来西亚时间分天）存在 burn.json
+let BF = { d: null, t: 0 };
+async function burnYesterday() {
+  if (!BF.d || Date.now() - BF.t > 300000) {
+    const cfg = (typeof window !== 'undefined' && window.APP_CONFIG) || {};
+    const urls = [cfg.burnUrl || 'https://raw.githubusercontent.com/easonthian/bullishworld-data/main/burn.json', 'burn.json'];
+    for (const u of urls) {
+      try {
+        const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }); if (!r.ok) continue;
+        const f = await r.json();
+        if (!f || f.v !== 1 || Number(f.chain) !== CHAIN_ID || !f.days || String(f.token || '').toLowerCase() !== String(A.token).toLowerCase()) continue;
+        BF = { d: f, t: Date.now() }; break;
+      } catch (e) {}
+    }
+  }
+  if (!BF.d) return null;
+  const day = Math.floor((Date.now() / 1000 + 28800) / 86400) - 1;
+  return BigInt(BF.d.days[String(day)] || '0');
+}
 async function loadPublic() {
   if (!configured) return;
   const d = S.d;
-  const [bp, rs, t0, burned, pot] = await Promise.all([
+  const [bp, rs, t0, burned, burnY, pot] = await Promise.all([
     safe(R.guard.bnbPrice(), d.bnbPrice || 0n), safe(R.pair.getReserves(), null), safe(R.pair.token0(), null),
-    safe(R.token.balanceOf('0x000000000000000000000000000000000000dEaD'), d.burned),
+    safe(R.token.balanceOf('0x000000000000000000000000000000000000dEaD'), d.burned), safe(burnYesterday(), null),
     (PROMO && R.bonus) ? safe(R.bonus.currentPeriod(), null).then((cp) => (cp !== null ? safe(R.bonus.pot(cp), 0n) : undefined)) : Promise.resolve(undefined),
   ]);
-  d.bnbPrice = bp; d.burned = burned;
+  d.bnbPrice = bp; d.burned = burned; if (burnY !== null) d.burnYest = burnY;
   if (rs && t0) { const k0 = t0.toLowerCase() === A.token.toLowerCase(); d.rToken = k0 ? rs[0] : rs[1]; d.rBnb = k0 ? rs[1] : rs[0]; }
   if (pot !== undefined) d.potNow = pot;
 }
