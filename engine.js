@@ -1476,7 +1476,7 @@ async function doLpRemove() {
     let out = null;
     try { for (const l of (S.lastRc && S.lastRc.logs) || []) { if (l.address.toLowerCase() !== A.lpm.toLowerCase()) continue; try { const p = lpmIf.parseLog(l); if (p && p.name === 'LiquidityRemoved') out = p.args.bnbOut; } catch (e) {} } } catch (e) {}
     S.lpRemU = ''; await refresh();
-    if (out !== null) toast(t('lp_rem_ok', { a: num(out, 5), u: num(S.d.bnbU ? S.d.bnbU(out) : 0n, 2) }), 'ok', 12000);
+    // 撤出成功后不再显示实际到账数字，只在提交前显示预计数字
   }
 }
 function maybeBonusModal() {
