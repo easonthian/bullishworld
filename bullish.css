@@ -521,3 +521,12 @@ body:not(.is-connected) [data-requires-wallet]{opacity:.5}
 .p03-page .dash-reinvest .input-row input{min-height:46px}
 .p03-page .dash-reinvest .gold-button{min-height:50px}
 .rules7 .tokens7 img:first-child{visibility:hidden}
+/* 币安图标统一：风险提示/合约验证里和旁边的图标同一中线、不抢眼；分红页和 LP 页组合居中 */
+.rules7 .pair img[src$="bnb-gold-on-black.png"]{width:34px;height:34px;justify-self:center}
+.scan7 img[src$="bnb-gold-on-black.png"]{width:24px;height:24px;justify-self:center}
+.rules7 .tokens7 img+img{left:11%}
+.rules7 .tokens7 img:last-child{left:59%;width:29%;top:34%}
+.rules7 .tokens7 img[src$="bnb-gold-on-black.png"]{border-width:1.5px}
+.pair-art .pair-bnb{width:30%}
+.rules7 .pair .tokens7 img[src$="bnb-gold-on-black.png"]{width:38px;height:38px;aspect-ratio:1;left:58%;top:36%;justify-self:auto}
+.scan7 img[src$="bnb-gold-on-black.png"]{width:22px;height:22px}
