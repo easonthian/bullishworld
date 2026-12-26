@@ -328,6 +328,20 @@ const todayNum = () => Math.floor(Date.now() / 1000 / 86400);
 const ORDER_PCT = (CFG.id === 'bullish' || CFG.id === 'faith') ? 39n : PROMO ? 69n : 99n; // 每笔买入里排队每日买币的比例
 // ---- 昨日销毁：同步程序把全网每天的销毁量（按马来西亚时间分天）存在 burn.json
 let BF = { d: null, t: 0 };
+let PF = { d: null, t: 0 };
+async function loadPriceFile() {
+  if (PF.d && Date.now() - PF.t < 120000) return;
+  const cfg = (typeof window !== 'undefined' && window.APP_CONFIG) || {};
+  const urls = [cfg.priceUrl || 'https://raw.githubusercontent.com/easonthian/bullishworld-data/main/price.json', 'price.json'];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }); if (!r.ok) continue;
+      const f = await r.json();
+      if (!f || f.v !== 1 || Number(f.chain) !== CHAIN_ID || !Array.isArray(f.pts) || String(f.pair || '').toLowerCase() !== String(A.pair).toLowerCase()) continue;
+      PF = { d: f, t: Date.now() }; render(); break;
+    } catch (e) {}
+  }
+}
 async function burnYesterday() {
   if (!BF.d || Date.now() - BF.t > 300000) {
     const cfg = (typeof window !== 'undefined' && window.APP_CONFIG) || {};
@@ -699,7 +713,7 @@ async function loadGt() {
   S.gtAt = Date.now();
   try {
     const base = 'https://api.geckoterminal.com/api/v2/networks/bsc/pools/' + A.pair + '/ohlcv/';
-    const q = '&token=' + A.token + '&currency=usd';
+    const q = '&token=' + A.token + '&currency=token'; // 用「换成多少 BNB」计价，和链上池子比例一致，不受 BNB 美元价波动影响
     const get = async (u) => {
       const c = new AbortController(); const tm = setTimeout(() => c.abort(), 8000);
       try { const r = await fetch(u, { signal: c.signal, headers: { accept: 'application/json' } }); if (!r.ok) return []; const j = await r.json(); return (j.data && j.data.attributes && j.data.attributes.ohlcv_list) || []; }
@@ -713,7 +727,7 @@ async function loadGt() {
 }
 async function loadPriceHist() {
   if (!configured || S.phLoading) return;
-  loadGt();
+  loadPriceFile();
   S.phLoading = true;
   try {
     let c = { last: NET.startBlock - 1, pts: [] };
@@ -760,27 +774,28 @@ async function loadPriceHist() {
   } catch (e) { S.phErr = true; } finally { S.phLoading = false; }
 }
 function priceSeries(range) {
+  // 规则：起点 = 这个时间段开始那一刻的价格（那之前最后一次成交价，没成交就沿用）；终点 = 现在的链上价格；
+  // 中间是时间段内的真实成交价，按真实时间摆放，两次成交之间价格不变（画平线）。涨跌 = 终点相对起点。
   const bnbP = Number(ethers.formatUnits(S.d.bnbPrice || 0n, 18)), cur = curPriceU();
-  if (!S.ph) { try { const x = JSON.parse(localStorage.getItem(PHK()) || 'null'); if (x && Array.isArray(x.pts)) S.ph = x; } catch (e) {} }
-  const c = S.ph || { pts: [], last: 0 };
-  const head = S.phHead || c.last || 1;
-  const secs = { '1d': 86400, '7d': 604800, '30d': 2592000, all: Infinity }[range] || Infinity;
-  if (S.gt && cur) { // 优先用 GeckoTerminal 的历史价格
-    const nowT = Math.floor(Date.now() / 1000), src = range === '1d' ? S.gt.m : S.gt.h;
-    const g = src.filter((p) => secs === Infinity || p[0] >= nowT - secs);
-    if (g.length >= 2) {
-      const pts = g.map((p) => [p[0], p[1]]); pts.push([nowT, cur]);
-      const f = pts[0][1];
-      return { pts, cur, chg: f > 0 ? ((cur - f) / f) * 100 : 0, empty: false };
-    }
+  const nowT = Math.floor(Date.now() / 1000);
+  const secs = { '1h': 3600, '1d': 86400, '7d': 604800, '30d': 2592000, all: Infinity }[range] || Infinity;
+  let all = null;
+  if (PF.d && PF.d.pts.length) all = PF.d.pts.map((p) => [Number(p[0]), Number(p[1]) * bnbP]).filter((p) => p[0] <= nowT && p[1] > 0); // 价格文件：链上每次成交后的价格（BNB 计价 × 现在的 BNB 美元价）
+  if (!all || !all.length) { // 备用：自己读链上的价格记录（区块号换成时间）
+    if (!S.ph) { try { const x = JSON.parse(localStorage.getItem(PHK()) || 'null'); if (x && Array.isArray(x.pts)) S.ph = x; } catch (e) {} }
+    const c = S.ph || { pts: [], last: 0 };
+    const head = S.phHead || c.last || 1, bps = S.bps || 1.5;
+    all = c.pts.map((p) => [nowT - (head - p[0]) / bps, p[1] * bnbP]).filter((p) => p[1] > 0);
   }
-  const from = secs === Infinity ? -1 : head - secs * (S.bps || 1.5);
-  let pts = c.pts.filter((p) => p[0] >= from).map((p) => [p[0], p[1] * bnbP]);
-  if (secs !== Infinity) { const before = c.pts.filter((p) => p[0] < from).pop(); if (before) pts.unshift([from, before[1] * bnbP]); }
-  if (cur) pts.push([head, cur]);
-  if (pts.length < 2 && cur) pts = [[0, cur], [1, cur]];
-  const first = pts[0] ? pts[0][1] : 0;
-  return { pts, cur, chg: first > 0 ? ((cur - first) / first) * 100 : 0, empty: c.pts.length === 0 };
+  all.sort((x, y) => x[0] - y[0]);
+  if (!cur || !all.length) return { pts: [], cur, chg: null, empty: true }; // 拿不到可靠的历史价格：不画线、不显示涨跌，不编造
+  const from = secs === Infinity ? all[0][0] : nowT - secs;
+  let before = null; all.forEach((p) => { if (p[0] <= from) before = p; });
+  const inside = all.filter((p) => p[0] > from && p[0] < nowT);
+  // 时间段比已有记录还长（例如刚上线）：从最早一笔开始算，不编造更早的价格
+  const startT = before ? from : (inside.length ? inside[0][0] : from), startP = before ? before[1] : (inside.length ? inside[0][1] : cur);
+  const pts = [[startT, startP]].concat(before ? inside : inside.slice(1), [[nowT, cur]]);
+  return { pts, cur, chg: startP > 0 ? ((cur - startP) / startP) * 100 : 0, empty: false, from: startT };
 }
 function chartSvg(w, h, pts, id) {
   if (!pts.length) return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}"></svg>`;

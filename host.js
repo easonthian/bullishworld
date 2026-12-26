@@ -185,7 +185,7 @@ function compute() {
   // 公共数据
   const price = E.curPriceU();
   v['price'] = price ? E.fmtPrice(price) : null;
-  try { const ps = E.priceSeries('1d'); v['price-change'] = price ? (ps.chg >= 0 ? '+' : '') + ps.chg.toFixed(2) + '%' : null; } catch (e) {}
+  try { const ps = E.priceSeries(range); v['price-change'] = price && !ps.empty && ps.chg !== null ? (ps.chg >= 0 ? '+' : '') + ps.chg.toFixed(2) + '%' : null; } catch (e) {}
   v['pool-bnb'] = d.rBnb != null ? fmt(d.rBnb, 4) : null;
   v['burned'] = d.burned != null ? fmt(d.burned, 0) : null;
   v['burned-yesterday'] = d.burnYest != null ? fmt(d.burnYest, 0) : null;
@@ -584,14 +584,15 @@ function pushContracts() {
 }
 
 // ------------------------------------------------------------------ 价格图（P01 / P03）
-let range = '1d';
+let range = '7d';
 function pushChart() {
   if (!$('#chart-price')) return;
   try {
-    const r = range === '1h' ? '1d' : range;
-    const s = E.priceSeries(r);
-    const pts = s.pts.map((p) => p[1]).filter((x) => Number.isFinite(x) && x >= 0);
+    const s = E.priceSeries(range);
+    const pts = s.pts.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[1] >= 0);
     UI.renderPriceChart(pts.length >= 2 ? pts : []);
+    // 涨跌百分比跟着当前选的时间段走
+    UI.setBindings({ 'price-change': s.empty || s.chg === null ? null : (s.chg >= 0 ? '+' : '') + s.chg.toFixed(2) + '%' });
   } catch (e) {}
 }
 document.addEventListener('bullish:range-request', (e) => { const r = e.detail && e.detail.range; range = r === '7d' ? '7d' : r === '24h' || r === '1d' ? '1d' : r === '1h' ? '1h' : r === '30d' ? '30d' : 'all'; pushChart(); });
